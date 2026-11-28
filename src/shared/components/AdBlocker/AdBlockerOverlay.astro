@@ -9,7 +9,8 @@ import "./_ad-blocker-overlay.scss";
     </h2>
     <p class="ad-blocker-text">
       Detectamos que tu navegador está bloqueando anuncios. Esto sucede, por
-      ejemplo, cuando el bloqueador <strong>Brave</strong> está activo y omitía la mayoría de los anuncios.
+      ejemplo, cuando el bloqueador <strong>Brave</strong> está activo y omitía la
+      mayoría de los anuncios.
     </p>
     <p class="ad-blocker-text">
       Si quieres continuar navegando por el sitio, debes desactivar tu
@@ -53,18 +54,18 @@ import "./_ad-blocker-overlay.scss";
       }
 
       // 2. Bloqueo estricto: Brave (Shields / Block scripts) detectado → overlay.
-      const nav = navigator;
-      const brands = (nav.userAgentData?.brands ?? []).map((b) =>
-        (b.brand ?? "").toLowerCase(),
-      );
-      const isBrave =
-        brands.some((b) => b.includes("brave") || b === "bra") ||
-        nav.brave?.enabled === true;
-      if (isBrave) return true;
+      // const nav = navigator;
+      // const brands = (nav.userAgentData?.brands ?? []).map((b) =>
+      //   (b.brand ?? "").toLowerCase(),
+      // );
+      // const isBrave =
+      //   brands.some((b) => b.includes("brave") || b === "bra") ||
+      //   nav.brave?.enabled === true;
+      // if (isBrave) return true;
 
-      // Cualquier otro bloqueador no detectado por el probe no bloquea los ads
-      // de esta forma: el sitio permite la navegación.
-      return false;
+      // // Cualquier otro bloqueador no detectado por el probe no bloquea los ads
+      // // de esta forma: el sitio permite la navegación.
+      // return false;
     };
 
     const run = async () => {
