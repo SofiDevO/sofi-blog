@@ -112,25 +112,25 @@ const keyWords = post?.tags?.nodes
   InsertButtonCopy();
 
   const tocBase = document.querySelector("#toc_container");
+  const tocContainer = document.querySelector("#toc_container-new") as HTMLElement | null;
 
-  const tocContainer = document.querySelector(
-    "#toc_container-new",
-  ) as HTMLElement;
+  if (tocBase && tocContainer) {
+    tocContainer.insertAdjacentHTML("afterbegin", tocBase.innerHTML || "");
+    tocBase.remove();
 
-  tocContainer.insertAdjacentHTML("afterbegin", tocBase?.innerHTML || "");
-  tocBase?.remove();
-
-  let tocTitle = tocContainer.querySelector(".toc_title");
-  let icon = document.createElement("div");
-
-  icon.innerHTML = `<iconify-icon icon="cuida:dropdown-outline" width="24" height="24"  style="color: #2dcece"></iconify-icon>`;
-  tocTitle?.appendChild(icon);
-  tocTitle?.addEventListener("click", () => {
-    tocContainer.classList.toggle("active");
-  });
+    const tocTitle = tocContainer.querySelector(".toc_title");
+    const icon = document.createElement("span");
+    icon.className = "toc_toggle-icon";
+    icon.setAttribute("aria-hidden", "true");
+    icon.innerHTML = `<iconify-icon icon="cuida:dropdown-outline" width="22" height="22"></iconify-icon>`;
+    tocTitle?.appendChild(icon);
+    tocTitle?.addEventListener("click", () => {
+      tocContainer.classList.toggle("active");
+    });
+  }
 </script>
 
-<style lang="scss" is:inline>
+<style lang="scss" is:global>
   @use "@sass/variables" as *;
 
   .progress {
@@ -146,60 +146,125 @@ const keyWords = post?.tags?.nodes
   }
 
   #toc_container-new {
-    box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
-    background-color: var(--bg-card);
+    background: color-mix(in srgb, var(--bg-card) 92%, transparent);
     color: $mainColor;
+    border: 1px solid rgba(102, 0, 204, 0.18);
+    border-radius: 1.6rem;
     overflow: hidden;
-    border-radius: 7px;
-    height: 5rem;
+    max-height: 5.6rem;
+    transition: max-height 0.35s ease, box-shadow 0.35s ease, border-color 0.35s ease;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.06);
+    backdrop-filter: blur(10px);
   }
+
   #toc_container-new.active {
-    height: 34rem;
+    max-height: 40rem;
+    box-shadow: 0 16px 40px rgba(102, 0, 204, 0.12);
+    border-color: rgba(102, 0, 204, 0.32);
   }
+
   .toc_title {
     cursor: pointer;
     width: 100%;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    box-shadow: 0 5px 10px rgba(0, 0, 0, 0.1);
-    padding: 1rem;
-    font-weight: 600;
+    gap: 1rem;
+    padding: 1.6rem 1.8rem;
+    font-size: 1.5rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    color: $mainColor;
+    background: transparent;
+  }
+
+  .toc_toggle-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: $french-violet;
+    transition: transform 0.3s ease, color 0.3s ease;
+  }
+
+  #toc_container-new.active .toc_toggle-icon {
+    transform: rotate(180deg);
+    color: $ufo-green;
   }
 
   .toc_list {
-    height: 30rem;
-    padding: 0 0 1rem 1rem;
-    transition: height 0.3s ease-in-out;
-    scrollbar-color: $ufo-green $french-violet;
-    scrollbar-width: thin;
+    max-height: 32rem;
+    padding: 0 1.8rem 1.6rem;
     overflow-y: auto;
-    & li > a {
-      font-size: 1.4rem;
-      color: $mainColor;
-    }
+    scrollbar-color: rgba(102, 0, 204, 0.45) transparent;
+    scrollbar-width: thin;
   }
-  .toc_list > *:is(li):not(:last-child) {
-    border-bottom: 1px solid lightgrey;
-    & span {
-    }
+
+  .toc_list li {
+    list-style: none;
   }
+
+  .toc_list > li + li {
+    border-top: 1px solid rgba(128, 128, 128, 0.14);
+  }
+
+  .toc_list li > a {
+    display: block;
+    padding: 0.75rem 0;
+    font-size: 1.4rem;
+    line-height: 1.45;
+    color: $mainColor !important;
+    opacity: 0.82;
+    transition: color 0.2s ease, opacity 0.2s ease, transform 0.2s ease;
+  }
+
+  .toc_list li > a:hover {
+    opacity: 1;
+    color: $french-violet !important;
+    transform: translateX(2px);
+  }
+
   .toc_list li > ul {
-    margin-left: 1rem;
+    margin-left: 1.2rem;
+    padding-left: 1rem;
+    border-left: 1px solid rgba(102, 0, 204, 0.18);
   }
 
   .toc_number:has(> li) {
-    font-weight: 900 !important;
+    font-weight: 700 !important;
   }
 
   .toc_number.toc_depth_1,
   .toc_number.toc_depth_2 {
-    font-size: 1.8rem;
+    font-size: 1.5rem;
     font-weight: 700;
   }
+
   .dark {
     .progress {
       background: $ufo-green;
+    }
+
+    #toc_container-new {
+      background: rgba(26, 30, 39, 0.72);
+      border-color: rgba(51, 255, 118, 0.12);
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.25);
+    }
+
+    #toc_container-new.active {
+      border-color: rgba(51, 255, 118, 0.28);
+      box-shadow: 0 16px 40px rgba(51, 255, 118, 0.08);
+    }
+
+    .toc_toggle-icon {
+      color: $ufo-green;
+    }
+
+    .toc_list li > a:hover {
+      color: $ufo-green !important;
+    }
+
+    .toc_list li > ul {
+      border-left-color: rgba(51, 255, 118, 0.2);
     }
   }
 
