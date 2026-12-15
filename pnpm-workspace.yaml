@@ -2,3 +2,5 @@ allowBuilds:
   '@parcel/watcher': false
   esbuild: false
   sharp: false
+overrides:
+  '@napi-rs/wasm-runtime>@emnapi/runtime': 1.11.3
