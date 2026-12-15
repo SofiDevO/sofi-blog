@@ -1,108 +1,86 @@
 ---
-import { getLanguageDetail } from "@services/querys/languages/getLanguageDetail";
-import { getModuleDetail } from "@services/querys/modules/getModuleDetail";
+import { getLanguageBySlug } from "@services/querys/languages/getLanguageBySlug";
+import { getModuleBySlug } from "@services/querys/modules/getModuleBySlug";
 import BackArrow from "@shared/icons/BackArrow.astro";
-import type { Node3 } from "@src/types/LanguageDetail.type";
-import type { ModuleNode } from "@src/types/moduleDetail.type";
+import NotFound from "@shared/ui/NotFound/NotFound.astro";
 import { groupLessonsByModule } from "@utils/groupModules";
 import Layout from "../../layouts/Layout.astro";
 import MainVideo from "./_components/MainVideo.astro";
 import SidebarComplementary from "./_components/SidebarComplementary.astro";
-export const prerender = true;
 
-export async function getStaticPaths() {
-  const [languages, modules] = await Promise.all([
-    getLanguageDetail(),
-    getModuleDetail(),
-  ]);
-  const modulesBySlug = new Map(modules.map((m: ModuleNode) => [m.slug, m]));
+const { slug, moduleSlug } = Astro.params;
 
-  const paths: {
-    params: { slug: string; moduleSlug: string };
-    props: {
-      module: ModuleNode;
-      languageSlug: string;
-      languageLessons: Node3[];
-    };
-  }[] = [];
+const [language, module] = await Promise.all([
+  slug ? getLanguageBySlug(slug) : Promise.resolve(undefined),
+  moduleSlug ? getModuleBySlug(moduleSlug) : Promise.resolve(undefined),
+]);
 
-  for (const language of languages ?? []) {
-    const lessons = language.curso?.modulo?.nodes ?? [];
-    for (const mod of lessons) {
-      const moduleDetail = modulesBySlug.get(mod.slug);
-      if (!moduleDetail) continue;
-      paths.push({
-        params: { slug: language.slug, moduleSlug: mod.slug },
-        props: {
-          module: moduleDetail,
-          languageSlug: language.slug,
-          languageLessons: lessons,
-        },
-      });
-    }
-  }
+const languageLessons = language?.curso?.modulo?.nodes ?? [];
+const moduleBelongsToLanguage =
+  !!module && languageLessons.some((lesson) => lesson.slug === module.slug);
 
-  return paths;
+if (language && module && moduleBelongsToLanguage) {
+  Astro.response.headers.set(
+    "Cache-Control",
+    "public, s-maxage=300, stale-while-revalidate=600",
+  );
+} else {
+  Astro.response.status = 404;
+  Astro.response.headers.set("Cache-Control", "no-store");
 }
-
-const { module, languageSlug, languageLessons } = Astro.props as {
-  module: ModuleNode;
-  languageSlug: string;
-  languageLessons: Node3[];
-};
-const { title, content, moduleFields } = module;
-const recursos = moduleFields?.recursos?.node?.mediaItemUrl;
-const multimedia = moduleFields?.multimedia;
-const featuredImage = [
-  { image: module.featuredImage?.node?.mediaItemUrl },
-  { alt: module.featuredImage?.node?.altText },
-  { srcSet: module.featuredImage?.node?.srcSet },
-  { sizes: module.featuredImage?.node?.sizes },
-];
 
 const modulesGrouped = groupLessonsByModule(languageLessons);
 ---
 
-<Layout
-  title={title}
-  showHeader={false}
-  image={featuredImage[0].image}
-  description={module.seo?.metaDesc}
->
-  <section class="module" id="post">
-    <header class="module__header">
-      <a href={`/languages/${languageSlug}`} class="header__back-btn">
-        <BackArrow width={30} height={30} />
-      </a>
-      <script
-        is:inline
-        src="https://storage.ko-fi.com/cdn/scripts/overlay-widget.js"></script>
-      <script is:inline>
-        kofiWidgetOverlay.draw("sofidev", {
-          type: "floating-chat",
-          "floating-chat.donateButton.text": "Support me",
-          "floating-chat.donateButton.background-color": "#794bc4",
-          "floating-chat.donateButton.text-color": "#fff",
-        });
-      </script>
-    </header>
+{
+  language && module && moduleBelongsToLanguage ? (
+    <Layout
+      title={module.title}
+      showHeader={false}
+      image={module.featuredImage?.node?.mediaItemUrl}
+      description={module.seo?.metaDesc}
+    >
+      <section class="module" id="post">
+        <header class="module__header">
+          <a href={`/languages/${language.slug}`} class="header__back-btn">
+            <BackArrow width={30} height={30} />
+          </a>
+          <script
+            is:inline
+            src="https://storage.ko-fi.com/cdn/scripts/overlay-widget.js"
+          />
+          <script is:inline>
+            kofiWidgetOverlay.draw("sofidev", {
+              type: "floating-chat",
+              "floating-chat.donateButton.text": "Support me",
+              "floating-chat.donateButton.background-color": "#794bc4",
+              "floating-chat.donateButton.text-color": "#fff",
+            });
+          </script>
+        </header>
 
-    <div class="module__container">
-      <MainVideo
-        title={title}
-        leccion={moduleFields?.leccion}
-        multimedia={multimedia}
-      />
-      <SidebarComplementary
-        content={content}
-        recursos={recursos}
-        languageSlug={languageSlug}
-        module={module}
-        modulesGrouped={modulesGrouped}
-      />
-    </div>
-  </section>
-</Layout>
+        <div class="module__container">
+          <MainVideo
+            title={module.title}
+            leccion={module.moduleFields?.leccion}
+            multimedia={module.moduleFields?.multimedia}
+          />
+          <SidebarComplementary
+            content={module.content ?? ""}
+            recursos={module.moduleFields?.recursos?.node?.mediaItemUrl}
+            languageSlug={language.slug}
+            module={module}
+            modulesGrouped={modulesGrouped}
+          />
+        </div>
+      </section>
+    </Layout>
+  ) : (
+    <Layout title="Pagina no encontrada">
+      <NotFound />
+    </Layout>
+  )
+}
 
 <script>
   import { InsertButtonCopy } from "@pages/post/button-copy";

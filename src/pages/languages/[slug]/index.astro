@@ -1,31 +1,33 @@
 ---
-import { getLanguageDetail } from "@services/querys/languages/getLanguageDetail";
+import { getLanguageBySlug } from "@services/querys/languages/getLanguageBySlug";
 import BackArrow from "@shared/icons/BackArrow.astro";
-import type { Node } from "@src/types/LanguageDetail.type";
+import NotFound from "@shared/ui/NotFound/NotFound.astro";
 import { groupLessonsByModule } from "@utils/groupModules";
 import Layout from "../layouts/Layout.astro";
-export const prerender = true;
 
-export async function getStaticPaths() {
-  const data = await getLanguageDetail();
-  return data?.map((language: Node) => ({
-    params: { slug: language.slug },
-    props: { language },
-  }));
+const { slug } = Astro.params;
+const language = slug ? await getLanguageBySlug(slug) : undefined;
+
+if (language) {
+  Astro.response.headers.set(
+    "Cache-Control",
+    "public, s-maxage=300, stale-while-revalidate=600",
+  );
+} else {
+  Astro.response.status = 404;
+  Astro.response.headers.set("Cache-Control", "no-store");
 }
 
-const { language } = Astro.props as { language: Node };
-const { title, curso, content } = language;
-const icon = curso?.icon;
-const modulo = curso?.modulo;
-
-const modulesGrouped = groupLessonsByModule(modulo?.nodes || []);
+const modulesGrouped = groupLessonsByModule(
+  language?.curso?.modulo?.nodes ?? [],
+);
 
 const modulesGroupedSorted = Object.entries(modulesGrouped).map(
   ([moduleName, lessons]) => {
     const sortedLessons = [...lessons].sort(
-      (a: any, b: any) =>
-        (a.moduleFields?.leccion ?? 0) - (b.moduleFields?.leccion ?? 0),
+      (a, b) =>
+        (Number(a.moduleFields?.leccion) || 0) -
+        (Number(b.moduleFields?.leccion) || 0),
     );
 
     return {
@@ -34,88 +36,85 @@ const modulesGroupedSorted = Object.entries(modulesGrouped).map(
     };
   },
 );
-
-const featuredImage = [
-  { image: language.featuredImage?.node?.mediaItemUrl },
-  { alt: language.featuredImage?.node?.altText },
-  { srcSet: language.featuredImage?.node?.srcSet },
-  { sizes: language.featuredImage?.node?.sizes },
-];
-console.log(language.seo?.metaDesc);
 ---
 
-<Layout
-  title={title}
-  description={language.seo?.metaDesc}
-  image={featuredImage[0]?.image}
->
-  <section class="language" id="post">
-    <script
-      is:inline
-      src="https://storage.ko-fi.com/cdn/scripts/overlay-widget.js"></script>
-    <script is:inline>
-      kofiWidgetOverlay.draw("sofidev", {
-        type: "floating-chat",
-        "floating-chat.donateButton.text": "Support me",
-        "floating-chat.donateButton.background-color": "#794bc4",
-        "floating-chat.donateButton.text-color": "#fff",
-      });
-    </script>
-    <header class="language__header">
-      <a href="/languages" class="header__back-btn">
-        <BackArrow width={30} height={30} />
-      </a>
-    </header>
-    <div class="language__container">
-      {
-        icon?.node?.mediaItemUrl && (
-          <img
-            class="language__icon"
-            src={icon.node.mediaItemUrl}
-            srcset={icon.node.srcSet}
-            sizes={icon.node.sizes}
-            alt={title}
-          />
-        )
-      }
-      <div class="language__content">
-        <h1 class="text-gradient language__title">{title}</h1>
-        <div set:html={content} />
+{
+  language ? (
+    <Layout
+      title={language.title}
+      description={language.seo?.metaDesc}
+      image={language.featuredImage?.node?.mediaItemUrl}
+    >
+      <section class="language" id="post">
+        <script
+          is:inline
+          src="https://storage.ko-fi.com/cdn/scripts/overlay-widget.js"
+        />
+        <script is:inline>
+          kofiWidgetOverlay.draw("sofidev", {
+            type: "floating-chat",
+            "floating-chat.donateButton.text": "Support me",
+            "floating-chat.donateButton.background-color": "#794bc4",
+            "floating-chat.donateButton.text-color": "#fff",
+          });
+        </script>
+        <header class="language__header">
+          <a href="/languages" class="header__back-btn">
+            <BackArrow width={30} height={30} />
+          </a>
+        </header>
+        <div class="language__container">
+          {language.curso?.icon?.node?.mediaItemUrl && (
+            <img
+              class="language__icon"
+              src={language.curso.icon.node.mediaItemUrl}
+              srcset={language.curso.icon.node.srcSet}
+              sizes={language.curso.icon.node.sizes}
+              alt={language.title}
+            />
+          )}
+          <div class="language__content">
+            <h1 class="text-gradient language__title">{language.title}</h1>
+            <div set:html={language.content} />
 
-        {
-          modulesGroupedSorted.length > 0 && (
-            <div class="language__accordion-container">
-              {modulesGroupedSorted.map(({ moduleName, lessons }) => (
-                <details class="language__accordion" open>
-                  <summary class="language__summary">
-                    <span>Módulo: {moduleName}</span>
-                  </summary>
-                  <ul class="language__lessons">
-                    {lessons.map((lesson) => (
-                      <li class="language__lesson">
-                        <a
-                          data-astro-prefetch="hover"
-                          href={`/languages/${language.slug}/module/${lesson.slug}`}
-                        >
-                          {lesson.moduleFields?.leccion && (
-                            <span class="lesson__number">
-                              {lesson.moduleFields.leccion}:{" "}
-                            </span>
-                          )}
-                          <span class="lesson__title">{lesson.title}</span>
-                        </a>
-                      </li>
-                    ))}
-                  </ul>
-                </details>
-              ))}
-            </div>
-          )
-        }
-      </div>
-    </div>
-  </section>
-</Layout>
+            {modulesGroupedSorted.length > 0 && (
+              <div class="language__accordion-container">
+                {modulesGroupedSorted.map(({ moduleName, lessons }) => (
+                  <details class="language__accordion" open>
+                    <summary class="language__summary">
+                      <span>Módulo: {moduleName}</span>
+                    </summary>
+                    <ul class="language__lessons">
+                      {lessons.map((lesson) => (
+                        <li class="language__lesson">
+                          <a
+                            data-astro-prefetch="hover"
+                            href={`/languages/${language.slug}/module/${lesson.slug}`}
+                          >
+                            {lesson.moduleFields?.leccion && (
+                              <span class="lesson__number">
+                                {lesson.moduleFields.leccion}:{" "}
+                              </span>
+                            )}
+                            <span class="lesson__title">{lesson.title}</span>
+                          </a>
+                        </li>
+                      ))}
+                    </ul>
+                  </details>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      </section>
+    </Layout>
+  ) : (
+    <Layout title="Pagina no encontrada">
+      <NotFound />
+    </Layout>
+  )
+}
 
 <style lang="scss">
   @use "@sass/variables.scss" as *;
