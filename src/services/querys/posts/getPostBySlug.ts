@@ -1,14 +1,14 @@
 import { wpquery } from "@services/wordpress";
 import type { Post } from "@src/types/post.type";
 interface PostContentResponse {
-  postBy: Post;
+  post: Post | null;
 }
 export const getPostsBySlug = async (slug: string): Promise<Post | null> => {
   try {
     const data = await wpquery<PostContentResponse>({
       query: `
-                query getPostBySlug {
-                    postBy(slug: "${slug}") {
+                query getPostBySlug($slug: ID!) {
+                    post(id: $slug, idType: SLUG) {
                         id
                         title
                         slug
@@ -59,12 +59,10 @@ export const getPostsBySlug = async (slug: string): Promise<Post | null> => {
                     }
                 }
             `,
+      variables: { slug },
     });
 
-    if (data.postBy === null) {
-      throw new Error("Post not f ound");
-    }
-    return data.postBy;
+    return data?.post ?? null;
   } catch (error) {
     return null;
   }
