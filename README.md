@@ -393,9 +393,9 @@ The site is deployed to Vercel using the official `@astrojs/vercel` SSR adapter.
 
 Production URL: `https://sofidev.blog/`
 
-### robots.txt and Sitemap
+### robots.txt
 
-The following routes are excluded from crawlers and the sitemap:
+The following routes are excluded from crawlers:
 
 - `/private`
 - `/login`

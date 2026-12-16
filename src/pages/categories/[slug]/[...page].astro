@@ -1,109 +1,117 @@
 ---
-import { getCategoriesWithPosts } from "@services/querys/posts/getCategoriesWithPosts";
+import { getCategoryBySlug } from "@services/querys/posts/getCategoryBySlug";
 import Pagination from "@shared/components/Pagination/Pagination.astro";
 import PostCard from "@shared/components/PostCard/PostCard.astro";
+import NotFound from "@shared/ui/NotFound/NotFound.astro";
 import Layout from "../../../layouts/Layout.astro";
 
-export const prerender = true;
+const PAGE_SIZE = 4;
 
-export async function getStaticPaths({ paginate }) {
-  const categoriesWithPostsGrouped = await getCategoriesWithPosts();
+const { slug, page: pageParam } = Astro.params;
+const rawPage = (pageParam ?? "").replace(/\/+$/, "");
+const isPageParamValid = rawPage === "" || /^\d+$/.test(rawPage);
+const currentPage = rawPage === "" ? 1 : Number.parseInt(rawPage, 10);
 
-  return Object.values(categoriesWithPostsGrouped).flatMap((categories) => {
-    const category = categories[0];
-    if (!category) return [];
+const category = slug ? await getCategoryBySlug(slug) : undefined;
+const posts = category?.posts ?? [];
+const lastPage = Math.max(1, Math.ceil(posts.length / PAGE_SIZE));
+const isPageValid =
+  isPageParamValid && currentPage >= 1 && currentPage <= lastPage;
+const pagePosts = posts.slice(
+  (currentPage - 1) * PAGE_SIZE,
+  currentPage * PAGE_SIZE,
+);
 
-    const categorySlug = category.slug;
-    const categoryName = category.name;
-
-    return paginate(category.posts, {
-      params: { slug: categorySlug },
-      pageSize: 4,
-      props: {
-        categoryName,
-        categorySlug,
-      },
-    });
-  });
+if (category && isPageValid) {
+  Astro.response.headers.set(
+    "Cache-Control",
+    "public, s-maxage=300, stale-while-revalidate=600",
+  );
+} else {
+  Astro.response.status = 404;
+  Astro.response.headers.set("Cache-Control", "no-store");
 }
-
-const { page } = Astro.props;
-const { categoryName, categorySlug } = Astro.props;
-const { slug } = Astro.params;
 ---
 
-<Layout title={`${categoryName} - Página ${page.currentPage}`}>
-  <main class="main">
-    <section class="categories">
-      <div class="categories__ads">
-        <script
-          is:inline
-          async
-          src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3828278469742835"
-          crossorigin="anonymous"></script>
-        <ins
-          class="adsbygoogle"
-          style="display:block"
-          data-ad-format="fluid"
-          data-ad-layout-key="-fb+5w+4e-db+86"
-          data-ad-client="ca-pub-3828278469742835"
-          data-ad-slot="6132125318"></ins>
-        <script is:inline>
-          (adsbygoogle = window.adsbygoogle || []).push({});
-        </script>
-      </div>
-      <div class="categories__header">
-        <h1 class="title">{categoryName}</h1>
-      </div>
+{
+  category && isPageValid ? (
+    <Layout title={`${category.name} - Página ${currentPage}`}>
+      <main class="main">
+        <section class="categories">
+          <div class="categories__ads">
+            <script
+              is:inline
+              async
+              src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3828278469742835"
+              crossorigin="anonymous"
+            />
+            <ins
+              class="adsbygoogle"
+              style="display:block"
+              data-ad-format="fluid"
+              data-ad-layout-key="-fb+5w+4e-db+86"
+              data-ad-client="ca-pub-3828278469742835"
+              data-ad-slot="6132125318"
+            />
+            <script is:inline>
+              (adsbygoogle = window.adsbygoogle || []).push({});
+            </script>
+          </div>
+          <div class="categories__header">
+            <h1 class="title">{category.name}</h1>
+          </div>
 
-      <div class="categories__card-section">
-        <ul role="list" class="link-card-grid">
-          {
-            page.data.map((post: any) => (
-              <li>
-                <PostCard
-                  title={post.title}
-                  excerpt={post.excerpt}
-                  slug={post.slug}
-                  date={post.date}
-                  image={post.image}
-                  author={post.author}
-                  categories={post.categories}
-                />
-              </li>
-            ))
-          }
-        </ul>
-        <script
-          is:inline
-          async
-          src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3828278469742835"
-          crossorigin="anonymous"></script>
-        <ins
-          class="adsbygoogle"
-          style="display:block"
-          data-ad-format="fluid"
-          data-ad-layout-key="-fb+5w+4e-db+86"
-          data-ad-client="ca-pub-3828278469742835"
-          data-ad-slot="6132125318"></ins>
-        <script is:inline>
-          (adsbygoogle = window.adsbygoogle || []).push({});
-        </script>
-      </div>
+          <div class="categories__card-section">
+            <ul role="list" class="link-card-grid">
+              {pagePosts.map((post) => (
+                <li>
+                  <PostCard
+                    title={post.title}
+                    excerpt={post.excerpt}
+                    slug={post.slug}
+                    date={post.date}
+                    image={post.image}
+                    author={post.author}
+                    categories={post.categories}
+                  />
+                </li>
+              ))}
+            </ul>
+            <script
+              is:inline
+              async
+              src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3828278469742835"
+              crossorigin="anonymous"
+            />
+            <ins
+              class="adsbygoogle"
+              style="display:block"
+              data-ad-format="fluid"
+              data-ad-layout-key="-fb+5w+4e-db+86"
+              data-ad-client="ca-pub-3828278469742835"
+              data-ad-slot="6132125318"
+            />
+            <script is:inline>
+              (adsbygoogle = window.adsbygoogle || []).push({});
+            </script>
+          </div>
 
-      {
-        page.lastPage > 1 && (
-          <Pagination
-            currentPage={page.currentPage}
-            totalPages={page.lastPage}
-            baseUrl={`/categories/${categorySlug}`}
-            page={page}
-          />
-        )
-      }
-    </section>
-  </main>
-</Layout>
+          {lastPage > 1 && (
+            <Pagination
+              currentPage={currentPage}
+              totalPages={lastPage}
+              baseUrl={`/categories/${category.slug}`}
+            />
+          )}
+        </section>
+      </main>
+    </Layout>
+  ) : (
+    <Layout title="Pagina no encontrada">
+      <NotFound />
+    </Layout>
+  )
+}
 
 <style lang="scss" is:inline>
   @use "@sass/variables" as v;
