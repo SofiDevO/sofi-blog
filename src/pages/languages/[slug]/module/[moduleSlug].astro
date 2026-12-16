@@ -3,8 +3,9 @@ import { getLanguageBySlug } from "@services/querys/languages/getLanguageBySlug"
 import { getModuleBySlug } from "@services/querys/modules/getModuleBySlug";
 import BackArrow from "@shared/icons/BackArrow.astro";
 import NotFound from "@shared/ui/NotFound/NotFound.astro";
+import type { Node3 } from "@src/types/LanguageDetail.type";
 import { groupLessonsByModule } from "@utils/groupModules";
-import Layout from "../../layouts/Layout.astro";
+import Layout from "../../_layouts/Layout.astro";
 import MainVideo from "./_components/MainVideo.astro";
 import SidebarComplementary from "./_components/SidebarComplementary.astro";
 
@@ -15,7 +16,7 @@ const [language, module] = await Promise.all([
   moduleSlug ? getModuleBySlug(moduleSlug) : Promise.resolve(undefined),
 ]);
 
-const languageLessons = language?.curso?.modulo?.nodes ?? [];
+const languageLessons: Node3[] = language?.curso?.modulo?.nodes ?? [];
 const moduleBelongsToLanguage =
   !!module && languageLessons.some((lesson) => lesson.slug === module.slug);
 

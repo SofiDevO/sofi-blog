@@ -58,17 +58,3 @@ export interface Node3 {
   } | null
 }
 
-export interface Extensions {
-  debug: any[]
-  queryAnalyzer: QueryAnalyzer
-}
-
-export interface QueryAnalyzer {
-  keys: string
-  keysLength: number
-  keysCount: number
-  skippedKeys: string
-  skippedKeysSize: number
-  skippedKeysCount: number
-  skippedTypes: any[]
-}

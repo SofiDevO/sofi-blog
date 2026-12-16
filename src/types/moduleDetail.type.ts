@@ -1,13 +1,5 @@
-export interface ModuleDetailResponse {
-  modules: Modules;
-}
-
 export interface ModuleBySlugResponse {
   module?: ModuleNode | null;
-}
-
-export interface Modules {
-  nodes: ModuleNode[];
 }
 
 export interface ModuleNode {
@@ -50,24 +42,3 @@ export interface Node3 {
   srcSet: string;
 }
 
-export interface Extensions {
-  debug: Debug[];
-  queryAnalyzer: QueryAnalyzer;
-}
-
-export interface Debug {
-  type: string;
-  message: string;
-  type_name: string;
-  stack: string[];
-}
-
-export interface QueryAnalyzer {
-  keys: string;
-  keysLength: number;
-  keysCount: number;
-  skippedKeys: string;
-  skippedKeysSize: number;
-  skippedKeysCount: number;
-  skippedTypes: any[];
-}

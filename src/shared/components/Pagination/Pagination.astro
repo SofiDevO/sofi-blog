@@ -1,5 +1,5 @@
 ---
-const { currentPage, totalPages, baseUrl, page, query } = Astro.props;
+const { currentPage, totalPages, baseUrl, query } = Astro.props;
 
 // Función para generar URL de página específica
 function getPageUrl(pageNum) {
@@ -16,11 +16,9 @@ function getPageUrl(pageNum) {
   return pageNum === 1 ? baseUrl : `${baseUrl}/${pageNum}`;
 }
 
-const prevUrl =
-  page?.url?.prev || (currentPage > 1 ? getPageUrl(currentPage - 1) : null);
+const prevUrl = currentPage > 1 ? getPageUrl(currentPage - 1) : null;
 const nextUrl =
-  page?.url?.next ||
-  (currentPage < totalPages ? getPageUrl(currentPage + 1) : null);
+  currentPage < totalPages ? getPageUrl(currentPage + 1) : null;
 ---
 
 <section class="pagination">

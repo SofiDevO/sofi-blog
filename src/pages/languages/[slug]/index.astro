@@ -3,7 +3,7 @@ import { getLanguageBySlug } from "@services/querys/languages/getLanguageBySlug"
 import BackArrow from "@shared/icons/BackArrow.astro";
 import NotFound from "@shared/ui/NotFound/NotFound.astro";
 import { groupLessonsByModule } from "@utils/groupModules";
-import Layout from "../layouts/Layout.astro";
+import Layout from "../_layouts/Layout.astro";
 
 const { slug } = Astro.params;
 const language = slug ? await getLanguageBySlug(slug) : undefined;
