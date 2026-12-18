@@ -19,6 +19,10 @@ if (post) {
     "Cache-Control",
     "public, s-maxage=300, stale-while-revalidate=600",
   );
+  Astro.response.headers.set(
+    "Vercel-Cache-Tag",
+    `content,posts,post-${slug}`,
+  );
 } else {
   Astro.response.status = 404;
   Astro.response.headers.set("Cache-Control", "no-store");

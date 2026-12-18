@@ -27,6 +27,10 @@ if (category && isPageValid) {
     "Cache-Control",
     "public, s-maxage=300, stale-while-revalidate=600",
   );
+  Astro.response.headers.set(
+    "Vercel-Cache-Tag",
+    `content,categories,category-${slug}`,
+  );
 } else {
   Astro.response.status = 404;
   Astro.response.headers.set("Cache-Control", "no-store");
