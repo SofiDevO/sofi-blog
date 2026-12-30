@@ -4,6 +4,7 @@ import { getModuleBySlug } from "@services/querys/modules/getModuleBySlug";
 import BackArrow from "@shared/icons/BackArrow.astro";
 import NotFound from "@shared/ui/NotFound/NotFound.astro";
 import type { Node3 } from "@src/types/LanguageDetail.type";
+import { replaceIframes } from "@src/utils";
 import { groupLessonsByModule } from "@utils/groupModules";
 import Layout from "../../_layouts/Layout.astro";
 import MainVideo from "./_components/MainVideo.astro";
@@ -35,6 +36,15 @@ if (language && module && moduleBelongsToLanguage) {
 }
 
 const modulesGrouped = groupLessonsByModule(languageLessons);
+
+const multimedia = module?.moduleFields?.multimedia ?? null;
+const contentHtml = replaceIframes(module?.content) || "";
+const recursos = module?.moduleFields?.recursos?.node?.mediaItemUrl ?? null;
+const lessonNumber = module?.moduleFields?.leccion ?? null;
+const moduleGroup = module?.moduleFields?.modulo ?? null;
+
+const hasVideo = Boolean(replaceIframes(multimedia)?.trim());
+const hasContent = contentHtml.trim().length > 0;
 ---
 
 {
@@ -45,37 +55,100 @@ const modulesGrouped = groupLessonsByModule(languageLessons);
       image={module.featuredImage?.node?.mediaItemUrl}
       description={module.seo?.metaDesc}
     >
-      <section class="module" id="post">
-        <header class="module__header">
-          <a href={`/languages/${language.slug}`} class="header__back-btn">
-            <BackArrow width={30} height={30} />
+      <header class="module-topbar">
+        <div class="module-topbar__inner">
+          <a class="module-topbar__back" href={`/languages/${language.slug}`}>
+            <BackArrow width={22} height={22} />
+            <span class="module-topbar__back-text">
+              <small>Curso</small>
+              <span>{language.title}</span>
+            </span>
           </a>
-          <script
-            is:inline
-            src="https://storage.ko-fi.com/cdn/scripts/overlay-widget.js"
-          />
-          <script is:inline>
-            kofiWidgetOverlay.draw("sofidev", {
-              type: "floating-chat",
-              "floating-chat.donateButton.text": "Support me",
-              "floating-chat.donateButton.background-color": "#794bc4",
-              "floating-chat.donateButton.text-color": "#fff",
-            });
-          </script>
-        </header>
 
-        <div class="module__container">
-          <MainVideo
-            title={module.title}
-            leccion={module.moduleFields?.leccion}
-            multimedia={module.moduleFields?.multimedia}
-          />
+          <div class="module-topbar__meta">
+            {moduleGroup && (
+              <span class="module-topbar__chip">{moduleGroup}</span>
+            )}
+            {lessonNumber && (
+              <span class="module-topbar__chip module-topbar__chip--lesson">
+                Lección {lessonNumber}
+              </span>
+            )}
+          </div>
+
+          <a
+            class="module-topbar__toc"
+            href="#lecciones"
+            aria-label="Ver temario del curso"
+          >
+            <iconify-icon
+              icon="mdi:format-list-bulleted"
+              width="18"
+              height="18"
+            />
+            <span>Temario</span>
+          </a>
+        </div>
+      </header>
+
+      <section
+        class:list={[
+          "module-page",
+          hasVideo ? "module-page--with-video" : "module-page--reading",
+        ]}
+      >
+        <div class="module-page__container">
+          <main class="module-main">
+            <header class="module-main__header">
+              {moduleGroup && (
+                <span class="module-main__eyebrow">{moduleGroup}</span>
+              )}
+              <h1 class="module-main__title">
+                {lessonNumber && (
+                  <span class="module-main__number">
+                    {String(lessonNumber).padStart(2, "0")}
+                  </span>
+                )}
+                <span>{module.title}</span>
+              </h1>
+            </header>
+
+            {hasVideo && (
+              <MainVideo
+                title={module.title}
+                leccion={lessonNumber}
+                multimedia={multimedia}
+              />
+            )}
+
+            {hasContent ? (
+              <article class="module-article">
+                <div class="module-article__content" set:html={contentHtml} />
+              </article>
+            ) : !hasVideo ? (
+              <div class="module-empty">
+                <iconify-icon
+                  icon="mdi:book-open-page-variant-outline"
+                  width="42"
+                  height="42"
+                />
+                <span class="module-empty__title">
+                  Contenido en preparación
+                </span>
+                <span class="module-empty__text">
+                  Esta lección todavía no tiene contenido. Mientras tanto,
+                  puedes explorar las demás lecciones del curso.
+                </span>
+              </div>
+            ) : null}
+          </main>
+
           <SidebarComplementary
-            content={module.content ?? ""}
-            recursos={module.moduleFields?.recursos?.node?.mediaItemUrl}
+            recursos={recursos}
             languageSlug={language.slug}
             module={module}
             modulesGrouped={modulesGrouped}
+            layout={hasVideo ? "sidebar" : "below"}
           />
         </div>
       </section>
@@ -91,147 +164,330 @@ const modulesGrouped = groupLessonsByModule(languageLessons);
   import { InsertButtonCopy } from "@pages/post/button-copy";
   import "@utils/fast-youtube";
   InsertButtonCopy();
-  document.addEventListener("DOMContentLoaded", () => {
-    const toggleCompBtn = document.getElementById("toggleComplementarySidebar");
-    const compSidebar = document.querySelector(".module__complementary");
-    const compIcon = toggleCompBtn?.querySelector("iconify-icon");
-
-    const isCompCollapsed =
-      localStorage.getItem("complementarySidebarCollapsed") === "true";
-    if (!isCompCollapsed) {
-      compSidebar?.classList.add("active");
-      if (compIcon) compIcon.setAttribute("icon", "mdi:menu-open");
-    } else {
-      if (compIcon) compIcon.setAttribute("icon", "mdi:menu");
-    }
-
-    toggleCompBtn?.addEventListener("click", () => {
-      compSidebar?.classList.toggle("active");
-      const nowCompCollapsed = !compSidebar?.classList.contains("active");
-
-      if (compIcon) {
-        compIcon.setAttribute(
-          "icon",
-          nowCompCollapsed ? "mdi:menu" : "mdi:menu-open",
-        );
-      }
-
-      localStorage.setItem(
-        "complementarySidebarCollapsed",
-        nowCompCollapsed ? "true" : "false",
-      );
-    });
-
-    // Tab switching logic
-    const tabBtns = document.querySelectorAll(".module__tab-btn");
-    const tabPanels = document.querySelectorAll(".module__tab-panel");
-
-    tabBtns.forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const tabTarget = btn.getAttribute("data-tab");
-        if (!tabTarget) return;
-
-        // Update active tab button
-        tabBtns.forEach((b) => b.classList.remove("active"));
-        btn.classList.add("active");
-
-        // Update active panel
-        tabPanels.forEach((panel) => {
-          if (panel.getAttribute("data-panel") === tabTarget) {
-            panel.classList.add("active");
-          } else {
-            panel.classList.remove("active");
-          }
-        });
-      });
-    });
-
-    const container = document.getElementById("post") as HTMLElement;
-    const allImages = container.querySelectorAll<HTMLImageElement>("img");
-    const dialog = container.querySelector("dialog") as HTMLDialogElement;
-    const body = document.querySelector("body") as HTMLBodyElement;
-
-    allImages.forEach((image) => {
-      image.addEventListener("click", () => {
-        if (!dialog) return;
-        dialog.open = true;
-        body.classList.add("overflow-hidden");
-        const imageSrc = image.getAttribute("src");
-        const imageAlt = image.getAttribute("alt") || "Image";
-        const imageRender = document.createElement("img");
-        imageRender.src = imageSrc || "";
-        imageRender.alt = imageAlt;
-        dialog.appendChild(imageRender);
-      });
-    });
-
-    dialog?.addEventListener("click", () => {
-      dialog.close();
-      body.classList.remove("overflow-hidden");
-      dialog.innerHTML = "";
-    });
-  });
 </script>
 
 <style lang="scss">
-  @use "sass:color";
-  @use "@sass/variables" as *;
   @use "@sass/mixins" as *;
 
-  .module {
+  .module-topbar {
+    --module-accent: var(--frenchViolet);
+    --module-accent-soft: color-mix(
+      in srgb,
+      var(--frenchViolet) 11%,
+      transparent
+    );
+    --module-border: color-mix(in srgb, var(--frenchViolet) 16%, transparent);
+    position: sticky;
+    top: 0;
+    z-index: 1100;
     width: 100%;
-    // max-width: 1100px;
-    margin: 0 auto !important;
-    padding: 1rem 0rem;
+    border-bottom: 1px solid var(--module-border);
+    background: color-mix(in srgb, var(--bg-color) 86%, transparent);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+  }
 
-    &__header {
-      margin-bottom: 2rem;
-      & a {
-        display: flex;
-        align-items: center;
-        background-color: $bgDark;
-        padding: 0.8rem 1rem;
-        border-radius: 0.2rem;
-        color: #33ff76;
-        width: fit-content;
-        border-radius: 10px;
-      }
+  :global(.dark) .module-topbar {
+    --module-accent: var(--ufoGreen);
+    --module-accent-soft: color-mix(in srgb, #33ff76 10%, transparent);
+    --module-border: color-mix(in srgb, #33ff76 14%, transparent);
+  }
+
+  .module-topbar__inner {
+    display: flex;
+    align-items: center;
+    gap: 1.2rem;
+    width: 100%;
+    max-width: 1400px;
+    min-height: 6.4rem;
+    margin: 0 auto;
+    padding: 1rem clamp(1.4rem, 3vw, 3rem);
+  }
+
+  :global(#post) .module-topbar__back,
+  :global(#post) .module-topbar__toc {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.8rem;
+    min-height: 4.4rem;
+    padding: 0.6rem 0.9rem;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    color: var(--mainColor);
+    font-size: 1.4rem;
+    font-weight: 700;
+    line-height: 1.2;
+    text-decoration: none;
+    transition:
+      background-color 0.2s ease,
+      border-color 0.2s ease,
+      color 0.2s ease;
+
+    &:hover {
+      border-color: var(--module-border);
+      background: var(--module-accent-soft);
+      color: var(--module-accent);
+      text-decoration: none;
     }
 
-    &__title {
-      font-size: 3rem;
-      font-weight: 700;
+    &:focus-visible {
+      outline: 2px solid var(--module-accent);
+      outline-offset: 2px;
+    }
+  }
+
+  :global(#post) .module-topbar__back {
+    min-width: 0;
+  }
+
+  :global(#post) .module-topbar__back svg {
+    flex: 0 0 auto;
+    color: var(--module-accent);
+  }
+
+  .module-topbar__back-text {
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+    min-width: 0;
+    line-height: 1.2;
+
+    small {
+      color: var(--textColor);
+      font-size: 1.05rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
     }
 
-    &__container {
-      display: grid;
-      grid-template-columns: 1fr auto;
-      gap: 0.5rem;
-      align-items: flex-start;
-      padding: 0 1rem;
+    span {
+      overflow: hidden;
+      max-width: 24rem;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
 
-      @include respond-to("medium") {
-        grid-template-columns: 1fr;
-      }
+  .module-topbar__meta {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin-left: auto;
+  }
+
+  .module-topbar__chip {
+    padding: 0.45rem 0.9rem;
+    border: 1px solid var(--module-border);
+    border-radius: 999px;
+    background: var(--module-accent-soft);
+    color: var(--textColor);
+    font-size: 1.2rem;
+    font-weight: 700;
+    line-height: 1.2;
+    white-space: nowrap;
+
+    &--lesson {
+      color: var(--module-accent);
+    }
+  }
+
+  .module-page {
+    --module-accent: var(--frenchViolet);
+    --module-accent-soft: color-mix(
+      in srgb,
+      var(--frenchViolet) 11%,
+      transparent
+    );
+    --module-accent-contrast: #fff;
+    --module-border: color-mix(in srgb, var(--frenchViolet) 16%, transparent);
+    width: 100%;
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: clamp(2rem, 4vw, 3.4rem) clamp(1.4rem, 3vw, 3rem) 6rem;
+  }
+
+  :global(.dark) .module-page {
+    --module-accent: var(--ufoGreen);
+    --module-accent-soft: color-mix(in srgb, #33ff76 10%, transparent);
+    --module-accent-contrast: #07140c;
+    --module-border: color-mix(in srgb, #33ff76 14%, transparent);
+  }
+
+  .module-page__container {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 34rem;
+    gap: clamp(1.8rem, 3vw, 3rem);
+    align-items: start;
+  }
+
+  .module-page--reading .module-page__container {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .module-main {
+    display: flex;
+    flex-direction: column;
+    gap: clamp(1.6rem, 2.4vw, 2.4rem);
+    width: 100%;
+    min-width: 0;
+  }
+
+  .module-page--reading .module-main {
+    max-width: 82rem;
+    margin: 0 auto;
+  }
+
+  .module-main__header {
+    display: flex;
+    flex-direction: column;
+    gap: 0.8rem;
+  }
+
+  .module-page--reading .module-main__header {
+    align-items: center;
+    text-align: center;
+  }
+
+  .module-main__eyebrow {
+    color: var(--module-accent);
+    font-size: 1.25rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    line-height: 1.2;
+    text-transform: uppercase;
+  }
+
+  .module-main__title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 1.2rem;
+    margin: 0;
+    color: var(--mainColor);
+    font-size: clamp(2.6rem, 4vw, 4rem);
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1.1;
+    text-wrap: balance;
+  }
+
+  .module-page--reading .module-main__title {
+    justify-content: center;
+  }
+
+  .module-main__number {
+    padding: 0.25em 0.6em;
+    border: 1px solid var(--module-border);
+    border-radius: 0.6em;
+    background: var(--module-accent-soft);
+    color: var(--module-accent);
+    font-size: 0.42em;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+  }
+
+  .module-article {
+    width: 100%;
+    padding: clamp(1.8rem, 4vw, 3.4rem);
+    border: 1px solid var(--module-border);
+    border-radius: 20px;
+    background: var(--bg-card);
+    box-shadow: 0 20px 50px -34px rgba(0, 0, 0, 0.5);
+  }
+
+  .module-page--reading .module-article {
+    padding: clamp(2rem, 5vw, 4rem);
+  }
+
+  .module-article__content {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+
+    :global(> :first-child) {
+      margin-top: 0;
     }
 
-    &__icon {
-      position: sticky;
-      top: 4rem;
-      width: 100%;
-      max-width: 300px;
-      height: auto;
+    :global(> :last-child) {
+      margin-bottom: 0;
+    }
 
-      @include respond-to("medium") {
-        position: static;
-        width: 80%;
-        max-width: none;
-      }
+    :global(img) {
+      cursor: zoom-in;
+    }
+  }
 
-      &:hover {
-        filter: drop-shadow(0 0 0.75rem $ufo-green);
-        transition: filter 1s ease-in-out;
-      }
+  .module-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1rem;
+    padding: 4rem 2rem;
+    border: 1px dashed var(--module-border);
+    border-radius: 20px;
+    background: var(--bg-card);
+    text-align: center;
+
+    iconify-icon {
+      color: var(--module-accent);
+    }
+  }
+
+  .module-empty__title {
+    color: var(--mainColor);
+    font-size: 2.2rem;
+    font-weight: 800;
+    line-height: 1.25;
+  }
+
+  .module-empty__text {
+    max-width: 48ch;
+    color: var(--textColor);
+    font-size: 1.5rem;
+    line-height: 1.6;
+  }
+
+  @media (max-width: 1024px) {
+    .module-page__container {
+      grid-template-columns: minmax(0, 1fr) 30rem;
+    }
+
+    .module-page--reading .module-page__container {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  @media (max-width: 900px) {
+    .module-page__container {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  @media (max-width: 700px) {
+    .module-topbar__inner {
+      min-height: 5.6rem;
+      padding: 0.8rem 1.2rem;
+      gap: 0.8rem;
+    }
+
+    .module-topbar__back-text small {
+      display: none;
+    }
+
+    .module-topbar__back-text span {
+      max-width: 13rem;
+    }
+
+    .module-topbar__meta {
+      display: none;
+    }
+
+    :global(#post) .module-topbar__toc span {
+      display: none;
+    }
+
+    .module-page {
+      padding-top: 1.6rem;
     }
   }
 </style>

@@ -2,65 +2,323 @@
 import Layout from "@layouts/Layout.astro";
 import { getLanguages } from "@services/querys/languages/getLanguages";
 import LanguageCard from "./_components/LanguageCard.astro";
-export const prerender = true;
-const languages = await getLanguages();
-// console.log(languages);
 
-const sortByoldest = languages.sort((a, b) => {
-  const dateA = new Date(a.date) as unknown as number;
-  const dateB = new Date(b.date) as unknown as number;
-  return dateA - dateB;
-});
+export const prerender = true;
+
+const languages = (await getLanguages()) ?? [];
+
+const sortedLanguages = [...languages].sort(
+  (a, b) => new Date(a.date).getTime() - new Date(b.date).getTime(),
+);
+
+const courseCount = sortedLanguages.length;
 ---
 
-<Layout title="Aprender a programar">
-  <section class="languages" id="languages">
-    <script
-      is:inline
-      async
-      src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3828278469742835"
-      crossorigin="anonymous"></script>
-    <!-- banerHorzontal -->
-    <ins
-      class="adsbygoogle"
-      style="display:block"
-      data-ad-client="ca-pub-3828278469742835"
-      data-ad-slot="1391467357"
-      data-ad-format="auto"
-      data-full-width-responsive="true"></ins>
-    <script is:inline>
-      (adsbygoogle = window.adsbygoogle || []).push({});
-    </script>
-    <h1 class="text-gradient">Languages</h1>
+<Layout
+  title="Aprende a programar"
+  description="Cursos prácticos de programación y desarrollo web en español."
+>
+  <section class="languages-hub" id="languages">
+    <header class="languages-hub__hero">
+      <span class="languages-hub__eyebrow">
+        <iconify-icon icon="mdi:school-outline" width="18" height="18"
+        ></iconify-icon>
+        Academia SofiDev
+      </span>
 
-    <div class="languages__container">
-      {sortByoldest.map((language) => <LanguageCard language={language} />)}
+      <h1 class="languages-hub__title">
+        Aprende a <span class="text-gradient">programar</span>
+      </h1>
+
+      <p class="languages-hub__subtitle">
+        Cursos prácticos en español para construir tu camino en el desarrollo
+        web, desde los fundamentos hasta frameworks modernos.
+      </p>
+
+      <ul class="languages-hub__meta">
+        <li>
+          <iconify-icon icon="mdi:book-open-variant" width="20" height="20"
+          ></iconify-icon>
+          <span>
+            <strong>{courseCount}</strong>
+            <span>
+              {courseCount === 1 ? "curso disponible" : "cursos disponibles"}
+            </span>
+          </span>
+        </li>
+        <li>
+          <iconify-icon icon="mdi:translate" width="20" height="20"
+          ></iconify-icon>
+          <span>Contenido en español</span>
+        </li>
+        <li>
+          <iconify-icon icon="mdi:laptop" width="20" height="20"></iconify-icon>
+          <span>A tu ritmo</span>
+        </li>
+      </ul>
+    </header>
+
+    <div class="languages-hub__ad">
+      <script
+        is:inline
+        async
+        src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3828278469742835"
+        crossorigin="anonymous"></script>
+      <!-- banerHorzontal -->
+      <ins
+        class="adsbygoogle"
+        style="display:block"
+        data-ad-client="ca-pub-3828278469742835"
+        data-ad-slot="1391467357"
+        data-ad-format="auto"
+        data-full-width-responsive="true"></ins>
+      <script is:inline>
+        (adsbygoogle = window.adsbygoogle || []).push({});
+      </script>
     </div>
+
+    <div class="languages-hub__section-head">
+      <h2 class="languages-hub__section-title">Rutas de aprendizaje</h2>
+      <span class="languages-hub__count">
+        <span>{courseCount}</span>
+        <span>{courseCount === 1 ? "curso" : "cursos"}</span>
+      </span>
+    </div>
+
+    {
+      sortedLanguages.length > 0 ? (
+        <div class="languages-hub__grid">
+          {sortedLanguages.map((language, index) => (
+            <LanguageCard language={language} index={index} />
+          ))}
+        </div>
+      ) : (
+        <div class="languages-hub__empty">
+          <iconify-icon
+            icon="mdi:book-open-page-variant-outline"
+            width="42"
+            height="42"
+          />
+          <h2>Muy pronto nuevos cursos</h2>
+          <p>
+            Estamos preparando contenido nuevo. Vuelve pronto para empezar a
+            aprender.
+          </p>
+        </div>
+      )
+    }
   </section>
 </Layout>
 
 <style lang="scss">
-  @use "@sass/variables" as *;
   @use "@sass/mixins" as *;
 
-  .languages {
+  .languages-hub {
+    --hub-accent: var(--frenchViolet);
+    --hub-accent-soft: color-mix(in srgb, var(--frenchViolet) 11%, transparent);
+    --hub-border: color-mix(in srgb, var(--frenchViolet) 16%, transparent);
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    flex-direction: column;
+    gap: clamp(2.4rem, 4vw, 3.6rem);
     width: 100%;
-    max-width: 1100px;
-    height: 100%;
+    max-width: 1180px;
     min-height: 100dvh;
     margin: 0 auto;
-    padding: 1rem;
-    @include flexConfig();
-    margin-top: 6rem;
+    padding: clamp(11rem, 16vw, 13rem) clamp(1.6rem, 4vw, 3.2rem) 6rem;
+
+    &::before {
+      content: "";
+      position: absolute;
+      z-index: -1;
+      top: 0;
+      left: 50%;
+      width: min(1100px, 100%);
+      height: 52rem;
+      transform: translateX(-50%);
+      background: radial-gradient(
+        60% 60% at 50% 0%,
+        var(--hub-accent-soft),
+        transparent 72%
+      );
+      filter: blur(8px);
+      pointer-events: none;
+    }
+  }
+
+  :global(.dark) .languages-hub {
+    --hub-accent: var(--ufoGreen);
+    --hub-accent-soft: color-mix(in srgb, #33ff76 9%, transparent);
+    --hub-border: color-mix(in srgb, #33ff76 14%, transparent);
+  }
+
+  .languages-hub__hero {
+    display: flex;
     flex-direction: column;
+    gap: 1.6rem;
+    max-width: 86rem;
+  }
+
+  .languages-hub__eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.7rem;
+    width: fit-content;
+    padding: 0.7rem 1.2rem;
+    border: 1px solid var(--hub-border);
+    border-radius: 999px;
+    background: var(--hub-accent-soft);
+    color: var(--hub-accent);
+    font-size: 1.25rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    line-height: 1.2;
+    text-transform: uppercase;
+
+    iconify-icon {
+      font-size: 1.8rem;
+    }
+  }
+
+  .languages-hub__title {
+    color: var(--mainColor);
+    font-size: clamp(3.6rem, 7vw, 6rem);
+    font-weight: 800;
+    letter-spacing: -0.035em;
+    line-height: 1.02;
+    text-wrap: balance;
+  }
+
+  .languages-hub__subtitle {
+    max-width: 62ch;
+    color: var(--textColor);
+    font-size: clamp(1.6rem, 2.2vw, 1.9rem);
+    line-height: 1.65;
+  }
+
+  .languages-hub__meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem 1.8rem;
+    margin-top: 0.4rem;
+
+    li {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.7rem;
+      color: var(--textColor);
+      font-size: 1.4rem;
+      font-weight: 600;
+      line-height: 1.3;
+
+      iconify-icon {
+        color: var(--hub-accent);
+        font-size: 2rem;
+      }
+
+      > span {
+        display: inline-flex;
+        align-items: baseline;
+        gap: 0.35rem;
+      }
+
+      strong {
+        color: var(--mainColor);
+        font-weight: 800;
+      }
+    }
+  }
+
+  .languages-hub__ad {
+    width: 100%;
+    max-width: 900px;
+    margin: 0 auto;
+
+    &:has(ins.adsbygoogle:empty) {
+      display: none;
+    }
+
+    ins.adsbygoogle:empty {
+      display: none !important;
+    }
+  }
+
+  .languages-hub__section-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem 1.5rem;
+    padding-bottom: 1.2rem;
+    border-bottom: 1px solid var(--hub-border);
+  }
+
+  .languages-hub__section-title {
+    color: var(--mainColor);
+    font-size: clamp(2.2rem, 3vw, 2.8rem);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+  }
+
+  .languages-hub__count {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.35rem;
+    padding: 0.4rem 1rem;
+    border-radius: 999px;
+    background: var(--hub-accent-soft);
+    color: var(--hub-accent);
+    font-size: 1.35rem;
+    font-weight: 700;
+    line-height: 1.3;
+  }
+
+  .languages-hub__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 30rem), 1fr));
     gap: 2rem;
-    &__container {
-      height: 100%;
-      padding: 1rem;
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(30rem, 1fr));
-      width: 100%;
-      gap: 2rem;
+    align-items: stretch;
+  }
+
+  .languages-hub__empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1rem;
+    padding: 4rem 2rem;
+    border: 1px dashed var(--hub-border);
+    border-radius: 20px;
+    background: var(--bg-card);
+    text-align: center;
+
+    iconify-icon {
+      color: var(--hub-accent);
+    }
+
+    h2 {
+      color: var(--mainColor);
+      font-size: 2.2rem;
+      font-weight: 800;
+    }
+
+    p {
+      max-width: 46ch;
+      color: var(--textColor);
+      font-size: 1.5rem;
+      line-height: 1.6;
+    }
+  }
+
+  @include respond-to("medium") {
+    .languages-hub {
+      padding-top: 10rem;
+      gap: 2.4rem;
+    }
+
+    .languages-hub__meta {
+      gap: 0.9rem 1.4rem;
     }
   }
 </style>

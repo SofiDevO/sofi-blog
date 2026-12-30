@@ -2,90 +2,71 @@
 import { replaceIframes } from "@src/utils";
 
 interface Props {
-  title: string;
+  title?: string;
   leccion?: number | string | null;
   multimedia?: string | null;
 }
 
-const { title, leccion, multimedia } = Astro.props;
+const { multimedia } = Astro.props;
+const mediaHtml = replaceIframes(multimedia) || "";
+const hasMedia = mediaHtml.trim().length > 0;
 ---
 
-<main class="module__main-video">
-  <h1 class="text-gradient module__title">
-    {leccion ? `${leccion}: ` : ""}
-    {title}
-  </h1>
+{
+  hasMedia && (
+    <div class="module-media">
+      <div class="module-media__frame" set:html={mediaHtml} />
+    </div>
+  )
+}
 
-  <div
-    class="module__main-video-content"
-    set:html={replaceIframes(multimedia) || ""}
-  />
-</main>
-
-<script is:inline>
-  const moduleTitle = document.querySelector(".module__title");
-  const HIDE_TITLE_AT = 60;
-
-  let ticking = false;
-  const updateTitle = () => {
-    const scrolled = window.scrollY > HIDE_TITLE_AT;
-    moduleTitle.classList.toggle("module__title--hidden", scrolled);
-    ticking = false;
-  };
-
-  window.addEventListener(
-    "scroll",
-    () => {
-      if (!ticking) {
-        ticking = true;
-        window.requestAnimationFrame(updateTitle);
-      }
-    },
-    { passive: true },
-  );
-
-  updateTitle();
-</script>
 <style lang="scss">
-  @use "@sass/mixins" as *;
-
-  .module__main-video {
-    position: sticky;
-    top: 1rem;
-    display: flex;
-    flex-direction: column;
-    gap: 2rem;
+  .module-media {
     width: 100%;
-    min-width: 0;
-    padding: 1rem;
-
-    @include respond-to("medium") {
-      // position: static;
-      background: black;
-      top: 30px;
-      z-index: 900;
-      border-radius: 12px;
-    }
+    overflow: hidden;
+    border: 1px solid color-mix(in srgb, var(--frenchViolet) 28%, transparent);
+    border-radius: 20px;
+    background: #0b0b12;
+    box-shadow: 0 24px 60px -32px rgba(0, 0, 0, 0.65);
   }
 
-  .module__title {
-    font-size: 3rem;
+  :global(#post .module-media .title__text) {
+    margin: 0;
+    background: none;
+    color: #fff;
+    font-size: 1.6rem;
     font-weight: 700;
-
-    &--hidden {
-      display: none;
-    }
-    @include respond-to("medium") {
-      display: none;
-    }
+    letter-spacing: 0;
+    line-height: 1.3;
+    text-shadow: 0 2px 8px rgba(0, 0, 0, 0.75);
+    background-clip: border-box;
+    -webkit-background-clip: border-box;
+    -webkit-text-fill-color: currentColor;
   }
 
-  .module__main-video-content {
-    display: flex;
-    flex-direction: column;
+  .module-media__frame {
     width: 100%;
-    min-width: 0;
-    height: fit-content;
-    background-color: #111;
+
+    :global(fast-youtube) {
+      display: block;
+      width: 100%;
+      max-width: 100%;
+      max-height: none;
+      margin: 0;
+      border: none;
+      border-radius: 0;
+      aspect-ratio: 16 / 9;
+    }
+
+    :global(fast-youtube iframe),
+    :global(iframe),
+    :global(video) {
+      display: block;
+      width: 100%;
+      height: 100%;
+      border: none;
+      border-radius: 0;
+      aspect-ratio: 16 / 9;
+    }
   }
 </style>

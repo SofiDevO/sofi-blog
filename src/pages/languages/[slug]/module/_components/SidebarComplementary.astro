@@ -1,241 +1,282 @@
 ---
 import type { Node3 } from "@src/types/LanguageDetail.type";
 import type { ModuleNode } from "@src/types/moduleDetail.type";
-import { replaceIframes } from "@src/utils";
 import LessonsList from "./LessonsList.astro";
 
 interface Props {
-  content: string;
   recursos: string | null | undefined;
   languageSlug: string;
   module: ModuleNode;
   modulesGrouped: Record<string, Node3[]>;
+  layout?: "sidebar" | "below";
 }
 
-const { content, recursos, languageSlug, module, modulesGrouped } = Astro.props;
+const {
+  recursos,
+  languageSlug,
+  module,
+  modulesGrouped,
+  layout = "sidebar",
+} = Astro.props;
+
+const totalLessons = Object.values(modulesGrouped || {}).reduce(
+  (total, lessons) => total + lessons.length,
+  0,
+);
 ---
 
-<aside class="module__complementary">
-  <div class="module__panel-header">
-    <div class="module__sidebar-tabs">
-      <button class="module__tab-btn active" data-tab="content"
-        >Contenido</button
-      >
-      <button class="module__tab-btn" data-tab="lessons">Lecciones</button>
-      {
-        recursos && (
-          <button class="module__tab-btn" data-tab="resources">
-            Recursos
-          </button>
-        )
-      }
+<aside
+  class:list={[
+    "module-complementary",
+    layout === "below" && "module-complementary--below",
+  ]}
+  id="lecciones"
+  aria-label="Temario del curso"
+>
+  <div class="module-complementary__head">
+    <div class="module-complementary__heading">
+      <span class="module-complementary__eyebrow">
+        <iconify-icon icon="mdi:format-list-numbered" width="18" height="18"
+        ></iconify-icon>
+        Temario
+      </span>
+      <h2 class="module-complementary__title">Lecciones del curso</h2>
     </div>
-    <button
-      id="toggleComplementarySidebar"
-      class="toggle-btn"
-      aria-label="Colapsar panel derecho"
-    >
-      <iconify-icon icon="mdi:menu-open" width="24" height="24"></iconify-icon>
-    </button>
+    <span class="module-complementary__count">
+      <span>{totalLessons}</span>
+      <span>{totalLessons === 1 ? "lección" : "lecciones"}</span>
+    </span>
   </div>
-  <div class="module__complementary-content">
-    <!-- Panel de Contenido -->
-    <div class="module__tab-panel active" data-panel="content">
-      <div set:html={replaceIframes(content) || ""} />
-    </div>
 
-    <!-- Panel de Lecciones -->
-    <div class="module__tab-panel" data-panel="lessons">
-      <LessonsList
-        modulesGrouped={modulesGrouped}
-        languageSlug={languageSlug}
-        currentModuleSlug={module.slug}
-      />
-    </div>
+  <LessonsList
+    modulesGrouped={modulesGrouped}
+    languageSlug={languageSlug}
+    currentModuleSlug={module.slug}
+  />
 
-    <!-- Panel de Recursos -->
-    {
-      recursos && (
-        <div class="module__tab-panel" data-panel="resources">
-          <a
-            class="module__resource-btn"
-            href={recursos}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Descargar recursos
-          </a>
+  {
+    recursos && (
+      <div class="module-resource">
+        <div class="module-resource__head">
+          <span class="module-resource__icon">
+            <iconify-icon
+              icon="mdi:folder-download-outline"
+              width="24"
+              height="24"
+            />
+          </span>
+          <span class="module-resource__text">
+            <span class="module-resource__title">Recursos de la lección</span>
+            <span class="module-resource__desc">
+              Material de apoyo para practicar y reforzar lo aprendido.
+            </span>
+          </span>
         </div>
-      )
-    }
-  </div>
+        <a
+          class="module-resource__btn"
+          href={recursos}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <iconify-icon icon="mdi:download" width="18" height="18" />
+          Descargar recursos
+        </a>
+      </div>
+    )
+  }
 </aside>
 
 <style lang="scss">
-  @use "sass:color";
-  @use "@sass/variables" as *;
   @use "@sass/mixins" as *;
 
-  .module__panel-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 1rem;
-    gap: 1rem;
-    width: 100%;
-    position: sticky;
-    top: 0;
-    z-index: 9000;
-    background: black;
-
-    .toggle-btn {
-      background: transparent;
-      border: none;
-      color: #b3b3b3;
-      cursor: pointer;
-      padding: 0.8rem;
-      border-radius: 5px;
-      display: flex;
-      align-items: center;
-      transition:
-        background 0.3s,
-        color 0.3s;
-
-      &:hover {
-        background: rgba(255, 255, 255, 0.1);
-        color: white;
-      }
-    }
-  }
-
-  .module__complementary {
-    position: sticky;
-    top: 2rem;
+  .module-complementary {
+    --comp-accent: var(--frenchViolet);
+    --comp-accent-soft: color-mix(
+      in srgb,
+      var(--frenchViolet) 11%,
+      transparent
+    );
+    --comp-accent-contrast: #fff;
+    --comp-border: color-mix(in srgb, var(--frenchViolet) 16%, transparent);
     display: flex;
     flex-direction: column;
-    gap: 2rem;
-    width: 8rem;
-    padding: 1rem 0;
-    background-color: $bgDark;
-    border-radius: 8px;
-    transition: all 0.3s ease;
-    height: fit-content;
-
-    &.active {
-      width: 800px;
-      padding: 1rem;
-
-      @include respond-to("medium") {
-        width: 100%;
-      }
-      @include respond-to("laptop") {
-        width: 600px;
-      }
-      @include respond-to("large") {
-        width: 600px;
-      }
-    }
-
-    @include respond-to("medium") {
-      position: static;
-      width: 100%;
-
-      &:not(.active) {
-        width: 100%;
-      }
-    }
-
-    &:not(.active) {
-      .module__sidebar-tabs {
-        display: none;
-      }
-      .module__complementary-content {
-        display: none;
-        opacity: 0;
-      }
-      .module__panel-header {
-        justify-content: center;
-      }
-    }
-
-    &-content {
-      display: flex;
-      flex-direction: column;
-      gap: 2rem;
-    }
-  }
-
-  .module__sidebar-tabs {
-    display: flex;
-    gap: 0.25rem;
-    background-color: rgba(255, 255, 255, 0.05);
-    padding: 0.25rem;
-    border-radius: 8px;
-    flex: 1;
-  }
-
-  .module__tab-btn {
-    flex: 1;
-    background: transparent;
-    border: none;
-    color: #b3b3b3;
-    padding: 0.5rem 1rem;
-    font-size: 1.3rem;
-    font-weight: 600;
-    cursor: pointer;
-    border-radius: 6px;
-    transition: all 0.3s ease;
-    text-align: center;
-    white-space: nowrap;
-
-    &:hover {
-      color: #fff;
-      background-color: rgba(255, 255, 255, 0.02);
-    }
-
-    &.active {
-      color: #33ff76;
-      background-color: rgba(255, 255, 255, 0.1);
-      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
-    }
-  }
-
-  .module__tab-panel {
-    display: none;
+    gap: 1.4rem;
     width: 100%;
+    min-width: 0;
 
-    &.active {
-      display: block;
-      animation: fadeIn 0.3s ease;
+    &--sidebar {
+      position: sticky;
+      top: 9rem;
+      max-height: calc(100dvh - 11rem);
+      overflow-y: auto;
+      padding: 0.2rem 0.3rem 1rem 0.1rem;
+      scrollbar-width: thin;
+      scrollbar-color: var(--comp-accent) transparent;
+    }
+
+    &--below {
+      max-width: 96rem;
+      margin: 1.6rem auto 0;
+      padding-top: 2.6rem;
+      border-top: 1px solid var(--comp-border);
     }
   }
 
-  .module__resource-btn {
+  :global(.dark) .module-complementary {
+    --comp-accent: var(--ufoGreen);
+    --comp-accent-soft: color-mix(in srgb, #33ff76 10%, transparent);
+    --comp-accent-contrast: #07140c;
+    --comp-border: color-mix(in srgb, #33ff76 14%, transparent);
+  }
+
+  .module-complementary__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 0.8rem 1rem;
+  }
+
+  .module-complementary__heading {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+  }
+
+  .module-complementary__eyebrow {
     display: inline-flex;
     align-items: center;
     gap: 0.5rem;
-    background: $french-violet;
-    color: #fff;
-    padding: 0.75rem 1.5rem;
-    border-radius: 8px;
+    color: var(--comp-accent);
+    font-size: 1.15rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    line-height: 1.2;
+    text-transform: uppercase;
+  }
+
+  :global(#post) .module-complementary__title {
+    margin: 0;
+    background: none;
+    color: var(--mainColor);
+    font-size: 2.2rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+    -webkit-background-clip: border-box;
+    background-clip: border-box;
+    -webkit-text-fill-color: currentColor;
+  }
+
+  .module-complementary__count {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.35rem;
+    padding: 0.4rem 0.9rem;
+    border: 1px solid var(--comp-border);
+    border-radius: 999px;
+    color: var(--comp-accent);
+    font-size: 1.2rem;
+    font-weight: 700;
+    line-height: 1.3;
+    white-space: nowrap;
+  }
+
+  .module-resource {
+    display: flex;
+    flex-direction: column;
+    gap: 1.2rem;
+    padding: 1.4rem;
+    border: 1px solid var(--comp-border);
+    border-radius: 16px;
+    background: var(--bg-card);
+  }
+
+  .module-resource__head {
+    display: flex;
+    align-items: flex-start;
+    gap: 1rem;
+  }
+
+  .module-resource__icon {
+    display: grid;
+    place-items: center;
+    flex: 0 0 auto;
+    width: 4.4rem;
+    height: 4.4rem;
+    border-radius: 12px;
+    background: var(--comp-accent-soft);
+    color: var(--comp-accent);
+  }
+
+  .module-resource__text {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    min-width: 0;
+  }
+
+  .module-resource__title {
+    color: var(--mainColor);
+    font-size: 1.5rem;
+    font-weight: 700;
+    line-height: 1.3;
+  }
+
+  .module-resource__desc {
+    color: var(--textColor);
+    font-size: 1.3rem;
+    line-height: 1.5;
+  }
+
+  :global(#post) .module-resource__btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6rem;
+    width: 100%;
+    min-height: 4.4rem;
+    padding: 0.9rem 1.2rem;
+    border-radius: 10px;
+    background: var(--comp-accent);
+    color: var(--comp-accent-contrast);
+    font-size: 1.4rem;
+    font-weight: 700;
+    line-height: 1.3;
     text-decoration: none;
-    font-weight: 600;
-    width: fit-content;
-    transition: background 0.3s ease-in-out;
+    transition:
+      filter 0.2s ease,
+      transform 0.2s ease;
 
     &:hover {
-      background: color.adjust($french-violet, $lightness: 10%);
+      filter: brightness(1.08);
+      text-decoration: none;
+      transform: translateY(-1px);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--comp-accent);
+      outline-offset: 3px;
     }
   }
 
-  @keyframes fadeIn {
-    from {
-      opacity: 0;
-      transform: translateY(4px);
+  @media (max-width: 900px) {
+    .module-complementary--sidebar {
+      position: static;
+      max-height: none;
+      overflow: visible;
+      margin-top: 1rem;
+      padding: 0;
     }
-    to {
-      opacity: 1;
-      transform: translateY(0);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :global(#post) .module-resource__btn {
+      transition: none;
+
+      &:hover {
+        transform: none;
+      }
     }
   }
 </style>

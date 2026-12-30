@@ -12,8 +12,9 @@ const { modulesGrouped, languageSlug, currentModuleSlug } = Astro.props;
 const sortedModules = Object.entries(modulesGrouped || {}).map(
   ([moduleName, lessons]) => {
     const sortedLessons = [...lessons].sort(
-      (a: any, b: any) =>
-        (a.moduleFields?.leccion ?? 0) - (b.moduleFields?.leccion ?? 0),
+      (a, b) =>
+        (Number(a.moduleFields?.leccion) || 0) -
+        (Number(b.moduleFields?.leccion) || 0),
     );
 
     return {
@@ -22,114 +23,283 @@ const sortedModules = Object.entries(modulesGrouped || {}).map(
     };
   },
 );
+
+const activeModuleIndex = sortedModules.findIndex(({ lessons }) =>
+  lessons.some((lesson) => lesson.slug === currentModuleSlug),
+);
+const defaultOpenIndex = activeModuleIndex >= 0 ? activeModuleIndex : 0;
+const accordionName = `lessons-${languageSlug}`;
 ---
 
 {
   sortedModules.length > 0 && (
-    <div id="module-container" class="module__lessons-container">
-      {sortedModules.map(({ moduleName, lessons }) => (
-        <div class="module__lessons-group">
-          <h3 class="module__lessons-title">Módulo: {moduleName}</h3>
-          <ul class="module__lessons-list">
-            {lessons.map((lesson) => (
-              <li class="module__lesson-item">
-                <a
-                  data-astro-prefetch="hover"
-                  href={`/languages/${languageSlug}/module/${lesson.slug}`}
-                  class={`module__lesson-link ${
-                    lesson.slug === currentModuleSlug ? "active" : ""
-                  }`}
-                >
-                  {lesson.moduleFields?.leccion && (
-                    <span class="lesson__number">
-                      {lesson.moduleFields.leccion}:{" "}
-                    </span>
-                  )}
-                  <span class="lesson__title">{lesson.title}</span>
-                </a>
-              </li>
-            ))}
-          </ul>
-        </div>
+    <div class="lessons">
+      {sortedModules.map(({ moduleName, lessons }, index) => (
+        <details
+          class="lessons__group"
+          name={accordionName}
+          open={index === defaultOpenIndex}
+        >
+          <summary class="lessons__group-summary">
+            <span class="lessons__group-title">
+              <span class="lessons__group-label">Módulo</span>
+              <span class="lessons__group-name">{moduleName}</span>
+            </span>
+            <iconify-icon
+              class="lessons__group-chevron"
+              icon="mdi:chevron-down"
+              width="22"
+              height="22"
+              aria-hidden="true"
+            />
+          </summary>
+          <ol class="lessons__list">
+            {lessons.map((lesson) => {
+              const isActive = lesson.slug === currentModuleSlug;
+              const lessonNumber = lesson.moduleFields?.leccion;
+              return (
+                <li class="lessons__item">
+                  <a
+                    data-astro-prefetch="hover"
+                    href={`/languages/${languageSlug}/module/${lesson.slug}`}
+                    class:list={["lessons__link", isActive && "is-active"]}
+                    aria-current={isActive ? "page" : undefined}
+                  >
+                    {lessonNumber && (
+                      <span class="lessons__number">
+                        {String(lessonNumber).padStart(2, "0")}
+                      </span>
+                    )}
+                    <span class="lessons__title">{lesson.title}</span>
+                  </a>
+                </li>
+              );
+            })}
+          </ol>
+        </details>
       ))}
     </div>
   )
 }
 
+<script>
+  const setupExclusiveModules = () => {
+    document.querySelectorAll<HTMLElement>(".lessons").forEach((list) => {
+      const groups = list.querySelectorAll<HTMLDetailsElement>(
+        "details.lessons__group",
+      );
+
+      groups.forEach((group) => {
+        group.addEventListener("toggle", () => {
+          if (!group.open) return;
+
+          groups.forEach((otherGroup) => {
+            if (otherGroup !== group) otherGroup.open = false;
+          });
+        });
+      });
+    });
+  };
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", setupExclusiveModules);
+  } else {
+    setupExclusiveModules();
+  }
+</script>
+
 <style lang="scss">
-  #module-container.module__lessons-container {
+  .lessons {
+    --lessons-accent: var(--frenchViolet);
+    --lessons-accent-soft: color-mix(
+      in srgb,
+      var(--frenchViolet) 11%,
+      transparent
+    );
+    --lessons-accent-contrast: #fff;
+    --lessons-border: color-mix(in srgb, var(--frenchViolet) 16%, transparent);
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 32rem), 1fr));
+    gap: 1.2rem;
+    align-items: start;
+    width: 100%;
+  }
+
+  :global(.dark) .lessons {
+    --lessons-accent: var(--ufoGreen);
+    --lessons-accent-soft: color-mix(in srgb, #33ff76 10%, transparent);
+    --lessons-accent-contrast: #07140c;
+    --lessons-border: color-mix(in srgb, #33ff76 14%, transparent);
+  }
+
+  .lessons__group {
+    width: 100%;
+    overflow: hidden;
+    border: 1px solid var(--lessons-border);
+    border-radius: 16px;
+    background: var(--bg-card);
+  }
+
+  .lessons__group-summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    width: 100%;
+    padding: 1rem 1.2rem;
+    background: color-mix(
+      in srgb,
+      var(--bg-card) 78%,
+      var(--lessons-accent) 6%
+    );
+    cursor: pointer;
+    list-style: none;
+    transition: background-color 0.2s ease;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+
+    &::marker {
+      content: "";
+    }
+
+    &:hover {
+      background: color-mix(
+        in srgb,
+        var(--bg-card) 68%,
+        var(--lessons-accent) 12%
+      );
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--lessons-accent);
+      outline-offset: -2px;
+    }
+  }
+
+  .lessons__group[open] .lessons__group-summary {
+    border-bottom: 1px solid var(--lessons-border);
+  }
+
+  .lessons__group-title {
     display: flex;
     flex-direction: column;
-    gap: 1.5rem;
+    gap: 0.2rem;
+    min-width: 0;
+    color: var(--mainColor);
+    font-size: 1.5rem;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    line-height: 1.3;
+  }
+
+  .lessons__group-chevron {
+    display: block;
+    flex: 0 0 auto;
+    color: var(--lessons-accent);
+    font-size: 2.2rem;
+    transition: transform 0.25s ease;
+  }
+
+  .lessons__group[open] .lessons__group-chevron {
+    transform: rotate(180deg);
+  }
+
+  .lessons__group-label {
+    color: var(--lessons-accent);
+    font-size: 1.1rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .lessons__group-name {
+    color: var(--mainColor);
+  }
+
+  .lessons__list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    margin: 0;
+    padding: 0.6rem;
+  }
+
+  .lessons__item {
+    display: flex;
     width: 100%;
-    margin-top: 1rem;
+  }
 
-    .module__lessons-group {
-      width: 100%;
-      border-radius: 8px;
-      border: 1px solid rgba(0, 255, 255, 0.15);
-      background-color: rgba(65, 24, 145, 0.15);
-      overflow: hidden;
-      transition: all 0.3s ease;
+  :global(#post) .lessons__link {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.9rem;
+    width: 100%;
+    min-height: 4.4rem;
+    padding: 0.75rem 0.8rem;
+    border-radius: 10px;
+    color: var(--textColor);
+    font-size: 1.45rem;
+    font-weight: 600;
+    line-height: 1.45;
+    text-decoration: none;
+    transition:
+      background-color 0.2s ease,
+      color 0.2s ease;
 
-      &:hover {
-        border-color: rgba(0, 255, 255, 0.3);
-        box-shadow: 0 4px 15px rgba(0, 255, 255, 0.05);
-      }
-    }
-
-    .module__lessons-title {
-      padding: 1rem 1.25rem;
-      color: #33ff76;
-      font-size: 1.5rem;
-      font-weight: 700;
-      border-bottom: 1px solid rgba(0, 255, 255, 0.1);
-      margin: 0;
-      background-color: rgba(0, 0, 0, 0.15);
-    }
-
-    .module__lessons-list {
-      list-style: none;
-      padding: 1rem 1.25rem;
-      display: flex;
-      flex-direction: column;
-      gap: 0.75rem;
-      background-color: rgba(0, 0, 0, 0.2);
-      margin: 0;
-    }
-
-    .module__lesson-item {
-      display: flex;
-      align-items: center;
-    }
-
-    .module__lesson-link {
-      display: flex;
-      align-items: baseline;
-      gap: 0.5rem;
-      font-size: 1.7rem;
-      font-weight: 600;
-      color: rgba(70, 216, 179, 0.9);
+    &:hover {
+      background: var(--lessons-accent-soft);
+      color: var(--mainColor);
       text-decoration: none;
-      transition: all 0.2s ease;
-      width: 100%;
+    }
 
-      &:hover {
-        color: #00ffff;
-        transform: translateX(3px);
-      }
+    &:focus-visible {
+      outline: 2px solid var(--lessons-accent);
+      outline-offset: 1px;
+    }
 
-      &.active {
-        color: #33ff76;
-        font-weight: 700;
-        border-left: 2px solid #33ff76;
-        padding-left: 0.5rem;
-      }
+    &.is-active {
+      background: var(--lessons-accent-soft);
+      box-shadow: inset 0 0 0 1px var(--lessons-accent);
+      color: var(--mainColor);
+      font-weight: 700;
 
-      .lesson__number {
-        color: #33ff76;
-        font-weight: 700;
+      .lessons__number {
+        background: var(--lessons-accent);
+        color: var(--lessons-accent-contrast);
       }
+    }
+  }
+
+  .lessons__number {
+    display: grid;
+    place-items: center;
+    flex: 0 0 auto;
+    min-width: 2.6rem;
+    height: 2.6rem;
+    padding: 0 0.5rem;
+    border-radius: 8px;
+    background: var(--lessons-accent-soft);
+    color: var(--lessons-accent);
+    font-size: 1.2rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+    transition:
+      background-color 0.2s ease,
+      color 0.2s ease;
+  }
+
+  .lessons__title {
+    flex: 1;
+    min-width: 0;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .lessons__group-summary,
+    .lessons__group-chevron {
+      transition: none;
     }
   }
 </style>

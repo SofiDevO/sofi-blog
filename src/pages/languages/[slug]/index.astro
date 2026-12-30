@@ -2,8 +2,10 @@
 import { getLanguageBySlug } from "@services/querys/languages/getLanguageBySlug";
 import BackArrow from "@shared/icons/BackArrow.astro";
 import NotFound from "@shared/ui/NotFound/NotFound.astro";
+import { replaceIframes } from "@src/utils";
 import { groupLessonsByModule } from "@utils/groupModules";
 import Layout from "../_layouts/Layout.astro";
+import LessonsList from "./module/_components/LessonsList.astro";
 
 const { slug } = Astro.params;
 const language = slug ? await getLanguageBySlug(slug) : undefined;
@@ -22,24 +24,29 @@ if (language) {
   Astro.response.headers.set("Cache-Control", "no-store");
 }
 
-const modulesGrouped = groupLessonsByModule(
-  language?.curso?.modulo?.nodes ?? [],
-);
+const lessons = language?.curso?.modulo?.nodes ?? [];
+const modulesGrouped = groupLessonsByModule(lessons);
 
-const modulesGroupedSorted = Object.entries(modulesGrouped).map(
-  ([moduleName, lessons]) => {
-    const sortedLessons = [...lessons].sort(
+const sortedModules = Object.entries(modulesGrouped).map(
+  ([moduleName, moduleLessons]) => ({
+    moduleName,
+    lessons: [...moduleLessons].sort(
       (a, b) =>
         (Number(a.moduleFields?.leccion) || 0) -
         (Number(b.moduleFields?.leccion) || 0),
-    );
-
-    return {
-      moduleName,
-      lessons: sortedLessons,
-    };
-  },
+    ),
+  }),
 );
+
+const totalLessons = sortedModules.reduce(
+  (total, module) => total + module.lessons.length,
+  0,
+);
+const totalModules = sortedModules.length;
+const firstLesson = sortedModules[0]?.lessons[0];
+const contentHtml = replaceIframes(language?.content) || "";
+const hasContent = contentHtml.trim().length > 0;
+const icon = language?.curso?.icon?.node;
 ---
 
 {
@@ -49,69 +56,153 @@ const modulesGroupedSorted = Object.entries(modulesGrouped).map(
       description={language.seo?.metaDesc}
       image={language.featuredImage?.node?.mediaItemUrl}
     >
-      <section class="language" id="post">
-        <script
-          is:inline
-          src="https://storage.ko-fi.com/cdn/scripts/overlay-widget.js"
-        />
-        <script is:inline>
-          kofiWidgetOverlay.draw("sofidev", {
-            type: "floating-chat",
-            "floating-chat.donateButton.text": "Support me",
-            "floating-chat.donateButton.background-color": "#794bc4",
-            "floating-chat.donateButton.text-color": "#fff",
-          });
-        </script>
-        <header class="language__header">
-          <a href="/languages" class="header__back-btn">
-            <BackArrow width={30} height={30} />
+      <div class="course-page">
+        <nav class="course-breadcrumb" aria-label="Ruta de navegación">
+          <a class="course-breadcrumb__back" href="/languages">
+            <BackArrow width={20} height={20} />
+            <span>Catálogo de cursos</span>
           </a>
-        </header>
-        <div class="language__container">
-          {language.curso?.icon?.node?.mediaItemUrl && (
-            <img
-              class="language__icon"
-              src={language.curso.icon.node.mediaItemUrl}
-              srcset={language.curso.icon.node.srcSet}
-              sizes={language.curso.icon.node.sizes}
-              alt={language.title}
-            />
-          )}
-          <div class="language__content">
-            <h1 class="text-gradient language__title">{language.title}</h1>
-            <div set:html={language.content} />
+          <span class="course-breadcrumb__sep" aria-hidden="true">
+            /
+          </span>
+          <span class="course-breadcrumb__current">{language.title}</span>
+        </nav>
 
-            {modulesGroupedSorted.length > 0 && (
-              <div class="language__accordion-container">
-                {modulesGroupedSorted.map(({ moduleName, lessons }) => (
-                  <details class="language__accordion" open>
-                    <summary class="language__summary">
-                      <span>Módulo: {moduleName}</span>
-                    </summary>
-                    <ul class="language__lessons">
-                      {lessons.map((lesson) => (
-                        <li class="language__lesson">
-                          <a
-                            data-astro-prefetch="hover"
-                            href={`/languages/${language.slug}/module/${lesson.slug}`}
-                          >
-                            {lesson.moduleFields?.leccion && (
-                              <span class="lesson__number">
-                                {lesson.moduleFields.leccion}:{" "}
-                              </span>
-                            )}
-                            <span class="lesson__title">{lesson.title}</span>
-                          </a>
-                        </li>
-                      ))}
-                    </ul>
-                  </details>
-                ))}
-              </div>
+        <header class="course-hero">
+          <div class="course-hero__icon">
+            {icon?.mediaItemUrl ? (
+              <img
+                src={icon.mediaItemUrl}
+                srcset={icon.srcSet}
+                sizes={icon.sizes}
+                alt={language.title}
+                width="180"
+                height="180"
+              />
+            ) : (
+              <iconify-icon
+                icon="mdi:book-open-page-variant-outline"
+                width="64"
+                height="64"
+              />
             )}
           </div>
+
+          <div class="course-hero__body">
+            <span class="course-hero__eyebrow">
+              <iconify-icon icon="mdi:school-outline" width="18" height="18" />
+              Curso
+            </span>
+
+            <h1 class="course-hero__title">
+              <span class="text-gradient">{language.title}</span>
+            </h1>
+
+            <ul class="course-hero__meta">
+              <li>
+                <iconify-icon
+                  icon="mdi:view-module-outline"
+                  width="20"
+                  height="20"
+                />
+                <span>
+                  <strong>{totalModules}</strong>
+                  <span>{totalModules === 1 ? "módulo" : "módulos"}</span>
+                </span>
+              </li>
+              <li>
+                <iconify-icon
+                  icon="mdi:format-list-numbered"
+                  width="20"
+                  height="20"
+                />
+                <span>
+                  <strong>{totalLessons}</strong>
+                  <span>{totalLessons === 1 ? "lección" : "lecciones"}</span>
+                </span>
+              </li>
+              <li>
+                <iconify-icon
+                  icon="mdi:play-circle-outline"
+                  width="20"
+                  height="20"
+                />
+                <span>A tu ritmo</span>
+              </li>
+            </ul>
+
+            {firstLesson && (
+              <a
+                class="course-hero__cta"
+                href={`/languages/${language.slug}/module/${firstLesson.slug}`}
+                data-astro-prefetch="hover"
+              >
+                <iconify-icon icon="mdi:play" width="18" height="18" />
+                <span>Empezar curso</span>
+                <iconify-icon icon="mdi:arrow-right" width="18" height="18" />
+              </a>
+            )}
+          </div>
+        </header>
+
+        <div class="course-layout">
+          <main class="course-main">
+            {hasContent ? (
+              <article class="course-article">
+                <div class="course-article__content" set:html={contentHtml} />
+              </article>
+            ) : (
+              <div class="course-empty">
+                <iconify-icon
+                  icon="mdi:book-open-page-variant-outline"
+                  width="42"
+                  height="42"
+                />
+                <span class="course-empty__title">
+                  Contenido en preparación
+                </span>
+                <span class="course-empty__text">
+                  Este curso todavía no tiene una descripción disponible.
+                  Mientras tanto, puedes explorar el temario y empezar por la
+                  primera lección.
+                </span>
+              </div>
+            )}
+          </main>
+
+          {sortedModules.length > 0 && (
+            <aside
+              class="course-curriculum"
+              id="temario"
+              aria-label="Temario del curso"
+            >
+              <div class="course-curriculum__head">
+                <div class="course-curriculum__heading">
+                  <span class="course-curriculum__eyebrow">
+                    <iconify-icon
+                      icon="mdi:format-list-numbered"
+                      width="18"
+                      height="18"
+                    />
+                    Temario
+                  </span>
+                  <h2 class="course-curriculum__title">Contenido del curso</h2>
+                </div>
+                <span class="course-curriculum__count">
+                  <span>{totalLessons}</span>
+                  <span>{totalLessons === 1 ? "lección" : "lecciones"}</span>
+                </span>
+              </div>
+
+              <LessonsList
+                modulesGrouped={modulesGrouped}
+                languageSlug={language.slug}
+                currentModuleSlug=""
+              />
+            </aside>
+          )}
         </div>
-      </section>
+      </div>
     </Layout>
   ) : (
     <Layout title="Pagina no encontrada">
@@ -120,57 +211,522 @@ const modulesGroupedSorted = Object.entries(modulesGrouped).map(
   )
 }
 
-<style lang="scss">
-  @use "@sass/variables.scss" as *;
-  .language {
-    &__header {
-      margin-bottom: 1rem;
-      & a {
-        display: flex;
-        align-items: center;
-        background-color: $bgDark;
-        padding: 0.8rem 1rem;
-        color: #33ff76;
-        width: fit-content;
-        border-radius: 10px;
-      }
-    }
-  }
-</style>
-
 <script>
   import { InsertButtonCopy } from "@pages/post/button-copy";
   InsertButtonCopy();
 </script>
 
-<script>
-  document.addEventListener("DOMContentLoaded", () => {
-    const container = document.getElementById("post") as HTMLElement;
-    if (!container) return;
+<style lang="scss">
+  @use "@sass/mixins" as *;
 
-    const allImages = container.querySelectorAll<HTMLImageElement>("img");
-    const dialog = container.querySelector("dialog") as HTMLDialogElement;
-    const body = document.querySelector("body") as HTMLBodyElement;
+  .course-page {
+    --course-accent: var(--frenchViolet);
+    --course-accent-soft: color-mix(
+      in srgb,
+      var(--frenchViolet) 11%,
+      transparent
+    );
+    --course-accent-contrast: #fff;
+    --course-border: color-mix(in srgb, var(--frenchViolet) 16%, transparent);
+    position: relative;
+    isolation: isolate;
+    width: 100%;
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: clamp(10rem, 13vw, 12rem) clamp(1.4rem, 3vw, 3rem) 6rem;
 
-    if (!dialog) return;
+    &::before {
+      content: "";
+      position: absolute;
+      z-index: -1;
+      top: 0;
+      left: 50%;
+      width: min(1100px, 100%);
+      height: 48rem;
+      transform: translateX(-50%);
+      background: radial-gradient(
+        60% 60% at 50% 0%,
+        var(--course-accent-soft),
+        transparent 72%
+      );
+      filter: blur(8px);
+      pointer-events: none;
+    }
+  }
 
-    allImages.forEach((image) => {
-      image.addEventListener("click", () => {
-        dialog.open = true;
-        body.classList.add("overflow-hidden");
-        const imageSrc = image.getAttribute("src");
-        const imageAlt = image.getAttribute("alt") || "Image";
-        const imageRender = document.createElement("img");
-        imageRender.src = imageSrc || "";
-        imageRender.alt = imageAlt;
-        dialog.appendChild(imageRender);
-      });
-    });
+  :global(.dark) .course-page {
+    --course-accent: var(--ufoGreen);
+    --course-accent-soft: color-mix(in srgb, #33ff76 10%, transparent);
+    --course-accent-contrast: #07140c;
+    --course-border: color-mix(in srgb, #33ff76 14%, transparent);
+  }
 
-    dialog.addEventListener("click", () => {
-      dialog.close();
-      body.classList.remove("overflow-hidden");
-      dialog.innerHTML = "";
-    });
-  });
-</script>
+  .course-breadcrumb {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem 0.6rem;
+    margin-bottom: 1.4rem;
+    color: var(--textColor);
+    font-size: 1.35rem;
+    line-height: 1.4;
+  }
+
+  :global(#post) .course-breadcrumb__back {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    min-height: 4rem;
+    padding: 0.4rem 0.8rem;
+    border-radius: 10px;
+    color: var(--mainColor);
+    font-size: 1.35rem;
+    font-weight: 700;
+    line-height: 1.2;
+    text-decoration: none;
+    transition:
+      background-color 0.2s ease,
+      color 0.2s ease;
+
+    svg {
+      flex: 0 0 auto;
+      color: var(--course-accent);
+    }
+
+    &:hover {
+      background: var(--course-accent-soft);
+      color: var(--course-accent);
+      text-decoration: none;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--course-accent);
+      outline-offset: 2px;
+    }
+  }
+
+  .course-breadcrumb__sep {
+    opacity: 0.5;
+  }
+
+  .course-breadcrumb__current {
+    overflow: hidden;
+    max-width: 40ch;
+    color: var(--textColor);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .course-hero {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: clamp(1.6rem, 3vw, 2.8rem);
+    overflow: hidden;
+    padding: clamp(1.8rem, 3.5vw, 3rem);
+    border: 1px solid var(--course-border);
+    border-radius: 24px;
+    background: var(--bg-card);
+    box-shadow: 0 24px 60px -38px rgba(0, 0, 0, 0.55);
+
+    &::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(
+        90% 130% at 100% 0%,
+        var(--course-accent-soft),
+        transparent 60%
+      );
+      opacity: 0.9;
+      pointer-events: none;
+    }
+  }
+
+  .course-hero__icon {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    flex: 0 0 auto;
+    width: clamp(11rem, 16vw, 15rem);
+    aspect-ratio: 1;
+    padding: 1.6rem;
+    border: 1px solid var(--course-border);
+    border-radius: 22px;
+    background: var(--course-accent-soft);
+    color: var(--course-accent);
+
+    img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      filter: drop-shadow(0 12px 22px rgba(0, 0, 0, 0.2));
+    }
+  }
+
+  .course-hero__body {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    min-width: 0;
+  }
+
+  .course-hero__eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    width: fit-content;
+    padding: 0.55rem 1rem;
+    border: 1px solid var(--course-border);
+    border-radius: 999px;
+    background: var(--course-accent-soft);
+    color: var(--course-accent);
+    font-size: 1.2rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    line-height: 1.2;
+    text-transform: uppercase;
+  }
+
+  :global(#post) .course-hero__title {
+    margin: 0;
+    color: var(--mainColor);
+    font-size: clamp(3rem, 5vw, 4.8rem);
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1.05;
+    text-wrap: balance;
+
+    :global(.text-gradient) {
+      display: inline-block;
+      padding-bottom: 0.06em;
+    }
+  }
+
+  .course-hero__meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.8rem 1.6rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    li {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.6rem;
+      color: var(--textColor);
+      font-size: 1.4rem;
+      font-weight: 600;
+      line-height: 1.3;
+
+      iconify-icon {
+        flex: 0 0 auto;
+        color: var(--course-accent);
+        font-size: 2rem;
+      }
+
+      > span {
+        display: inline-flex;
+        align-items: baseline;
+        gap: 0.35rem;
+      }
+
+      strong {
+        color: var(--mainColor);
+        font-weight: 800;
+      }
+    }
+  }
+
+  :global(#post) .course-hero__cta {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.7rem;
+    width: fit-content;
+    min-height: 4.6rem;
+    margin-top: 0.4rem;
+    padding: 0.8rem 1.5rem;
+    border-radius: 12px;
+    background: var(--course-accent);
+    color: var(--course-accent-contrast);
+    font-size: 1.45rem;
+    font-weight: 700;
+    line-height: 1.2;
+    text-decoration: none;
+    box-shadow: 0 14px 30px -18px
+      color-mix(in srgb, var(--course-accent) 75%, transparent);
+    transition:
+      filter 0.2s ease,
+      transform 0.2s ease;
+
+    iconify-icon {
+      transition: transform 0.25s ease;
+    }
+
+    &:hover {
+      filter: brightness(1.08);
+      text-decoration: none;
+      transform: translateY(-2px);
+
+      iconify-icon:last-child {
+        transform: translateX(3px);
+      }
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--course-accent);
+      outline-offset: 3px;
+    }
+  }
+
+  .course-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 36rem;
+    gap: clamp(1.8rem, 3vw, 3rem);
+    align-items: start;
+    margin-top: clamp(1.8rem, 3vw, 2.6rem);
+  }
+
+  .course-main {
+    display: flex;
+    flex-direction: column;
+    gap: 1.6rem;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .course-article {
+    width: 100%;
+    padding: clamp(1.8rem, 4vw, 3.4rem);
+    border: 1px solid var(--course-border);
+    border-radius: 20px;
+    background: var(--bg-card);
+    box-shadow: 0 20px 50px -34px rgba(0, 0, 0, 0.5);
+  }
+
+  .course-article__content {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+
+    :global(> :first-child) {
+      margin-top: 0;
+    }
+
+    :global(> :last-child) {
+      margin-bottom: 0;
+    }
+
+    :global(img) {
+      cursor: zoom-in;
+    }
+
+    :global(fast-youtube) {
+      display: block;
+      width: 100%;
+      max-width: 100%;
+      max-height: none;
+      margin: 0 auto;
+      overflow: hidden;
+      border: 1px solid var(--course-border);
+      border-radius: 14px;
+      background-color: #0b0b12;
+      aspect-ratio: 16 / 9;
+    }
+
+    :global(fast-youtube iframe),
+    :global(iframe),
+    :global(video) {
+      display: block;
+      width: 100%;
+      height: 100%;
+      border: none;
+      border-radius: 0;
+      aspect-ratio: 16 / 9;
+    }
+  }
+
+  :global(#post .course-article__content fast-youtube .title__text) {
+    margin: 0;
+    background: none;
+    color: #fff;
+    font-size: 1.6rem;
+    font-weight: 700;
+    letter-spacing: 0;
+    line-height: 1.3;
+    text-shadow: 0 2px 8px rgba(0, 0, 0, 0.75);
+    background-clip: border-box;
+    -webkit-background-clip: border-box;
+    -webkit-text-fill-color: currentColor;
+  }
+
+  .course-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1rem;
+    padding: 4rem 2rem;
+    border: 1px dashed var(--course-border);
+    border-radius: 20px;
+    background: var(--bg-card);
+    text-align: center;
+
+    iconify-icon {
+      color: var(--course-accent);
+    }
+  }
+
+  .course-empty__title {
+    color: var(--mainColor);
+    font-size: 2.2rem;
+    font-weight: 800;
+    line-height: 1.25;
+  }
+
+  .course-empty__text {
+    max-width: 48ch;
+    color: var(--textColor);
+    font-size: 1.5rem;
+    line-height: 1.6;
+  }
+
+  .course-curriculum {
+    display: flex;
+    flex-direction: column;
+    gap: 1.4rem;
+    width: 100%;
+    min-width: 0;
+    position: sticky;
+    top: 9rem;
+    max-height: calc(100dvh - 11rem);
+    overflow-y: auto;
+    padding: 0.2rem 0.3rem 1rem 0.1rem;
+    scrollbar-width: thin;
+    scrollbar-color: var(--course-accent) transparent;
+  }
+
+  .course-curriculum__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 0.8rem 1rem;
+  }
+
+  .course-curriculum__heading {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+  }
+
+  .course-curriculum__eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--course-accent);
+    font-size: 1.15rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    line-height: 1.2;
+    text-transform: uppercase;
+  }
+
+  :global(#post) .course-curriculum__title {
+    margin: 0;
+    background: none;
+    color: var(--mainColor);
+    font-size: 2.2rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+    background-clip: border-box;
+    -webkit-background-clip: border-box;
+    -webkit-text-fill-color: currentColor;
+  }
+
+  .course-curriculum__count {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.35rem;
+    padding: 0.4rem 0.9rem;
+    border: 1px solid var(--course-border);
+    border-radius: 999px;
+    color: var(--course-accent);
+    font-size: 1.2rem;
+    font-weight: 700;
+    line-height: 1.3;
+    white-space: nowrap;
+  }
+
+  @media (max-width: 1024px) {
+    .course-layout {
+      grid-template-columns: minmax(0, 1fr) 32rem;
+    }
+  }
+
+  @media (max-width: 900px) {
+    .course-layout {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .course-curriculum {
+      position: static;
+      max-height: none;
+      overflow: visible;
+      padding: 0;
+    }
+  }
+
+  @include respond-to("medium") {
+    .course-page {
+      padding-top: 9.5rem;
+    }
+
+    .course-hero {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 1.6rem;
+      padding: 1.8rem;
+    }
+
+    .course-hero__icon {
+      width: 9.6rem;
+      padding: 1.2rem;
+      border-radius: 18px;
+    }
+
+    .course-breadcrumb__current {
+      max-width: 24ch;
+    }
+
+    .course-article {
+      padding: 1.8rem;
+    }
+  }
+
+  @media (max-width: 480px) {
+    :global(#post) .course-hero__cta {
+      width: 100%;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :global(#post) .course-breadcrumb__back,
+    :global(#post) .course-hero__cta,
+    :global(#post) .course-hero__cta iconify-icon {
+      transition: none;
+    }
+
+    :global(#post) .course-hero__cta:hover {
+      transform: none;
+    }
+
+    :global(#post) .course-hero__cta:hover iconify-icon:last-child {
+      transform: none;
+    }
+  }
+</style>
